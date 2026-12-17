@@ -106,15 +106,15 @@ export function WorkspaceCanvas({
   const adapting = workspace.status === "generating";
 
   return (
-    <main className="min-h-screen bg-ink">
+    <main id="main-content" className="min-h-screen bg-ink">
       <WorkspaceRefresh workspaceId={workspace.id} active={adapting} />
 
-      <header className="bg-ink px-4 pt-5 sm:px-6 lg:px-7">
-        <div className="mx-auto max-w-[1500px] rounded-xl border border-line-strong bg-surface/40 px-5 py-5">
+      <header className="bg-surface px-4 pb-5 pt-5 sm:px-6 lg:px-7">
+        <div className="mx-auto max-w-[1500px] rounded-2xl border border-line bg-surface-raised px-5 py-5 shadow-[0_2px_8px_rgba(26,26,26,.08)]">
           <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-start">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.13em] text-violet-light">
-                <span>Active objective</span>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.13em] text-evidence">
+                <span>Active outcome route</span>
                 <span className="text-muted">/</span>
                 <a
                   href={`https://github.com/${repository.fullName}`}
@@ -127,7 +127,7 @@ export function WorkspaceCanvas({
                   <ArrowSquareOutIcon size={10} />
                 </a>
               </div>
-              <h1 className="mt-3 max-w-4xl text-2xl font-semibold tracking-[-0.035em] text-paper sm:text-3xl">
+              <h1 className="font-display mt-3 max-w-4xl text-3xl font-semibold tracking-[-0.045em] text-paper sm:text-4xl">
                 {workspace.objective}
               </h1>
               {plan && (
@@ -140,11 +140,11 @@ export function WorkspaceCanvas({
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <span
                 className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium",
+                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold",
                   workspace.status === "active" &&
                     "border-mint/20 bg-mint/10 text-mint",
                   workspace.status === "generating" &&
-                    "border-violet/25 bg-violet/10 text-violet-light",
+                    "border-evidence/30 bg-evidence/10 text-evidence",
                   workspace.status === "failed" &&
                     "border-danger/25 bg-danger/10 text-danger",
                   workspace.status === "archived" &&
@@ -163,18 +163,18 @@ export function WorkspaceCanvas({
                 {statusLabel(workspace.status)}
               </span>
               {workspace.targetDate && (
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs text-muted-light">
+                <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-muted-light">
                   <CalendarBlankIcon size={13} />
                   {format(workspace.targetDate, "MMM d, yyyy")}
                 </span>
               )}
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 font-mono text-[10px] text-muted">
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 font-mono text-[11px] text-muted-light">
                 <GitBranchIcon size={12} />
                 {repository.defaultBranch}
               </span>
               {repository.isPrivate && (
                 <span
-                  className="inline-flex size-8 items-center justify-center rounded-lg border border-line text-muted"
+                  className="inline-flex size-9 items-center justify-center rounded-full border border-line text-muted-light"
                   aria-label="Private repository"
                 >
                   <LockSimpleIcon size={13} />
@@ -188,11 +188,14 @@ export function WorkspaceCanvas({
           </div>
 
           {workspace.constraints.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+              <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                Guardrails
+              </span>
               {workspace.constraints.map((constraint) => (
                 <span
                   key={constraint}
-                  className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-muted-light"
+                  className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted-light"
                 >
                   {constraint}
                 </span>
@@ -210,7 +213,7 @@ export function WorkspaceCanvas({
                     <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-amber">
                       Production incident
                     </span>
-                    <code className="rounded border border-amber/20 bg-black/15 px-1.5 py-0.5 font-mono text-[10px] text-amber">
+                    <code className="rounded border border-amber/20 bg-amber/5 px-1.5 py-0.5 font-mono text-[10px] text-amber">
                       {workspace.incident.externalId}
                     </code>
                     <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
@@ -270,7 +273,7 @@ export function WorkspaceCanvas({
 
       {!plan ? (
         <section className="mx-auto grid min-h-[640px] max-w-[1500px] place-items-center px-5">
-          <div className="max-w-md text-center">
+          <div className="max-w-lg rounded-2xl border border-line bg-surface-raised px-7 py-9 text-center shadow-[0_2px_8px_rgba(26,26,26,.08)]">
             {workspace.status === "failed" ? (
               <WarningIcon
                 size={34}
@@ -287,13 +290,13 @@ export function WorkspaceCanvas({
             <h2 className="mt-5 text-lg font-semibold text-paper">
               {workspace.status === "failed"
                 ? "Workspace compilation stopped"
-                : "Compiling your workspace"}
+                : "Mapping the evidence route"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted">
               {workspace.status === "failed"
                 ? (workspace.lastError ??
                   "Morphic could not compile this repository state.")
-                : "Morphic is capturing live GitHub evidence and shaping the interface around your objective."}
+                : "Morphic is storing the current GitHub snapshot, tracing dependencies, and identifying the first decision that can move the outcome forward."}
             </p>
             {workspace.status === "failed" && (
               <div className="mt-6 space-y-4">
@@ -314,12 +317,12 @@ export function WorkspaceCanvas({
                 <FingerprintSimpleIcon
                   size={17}
                   weight="duotone"
-                  className="text-violet-light"
+                  className="text-evidence"
                 />
                 <h2 className="text-sm font-semibold text-paper">
                   Evidence plan
                 </h2>
-                <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                <span className="rounded-full border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-light">
                   v{version}
                 </span>
               </div>
@@ -500,7 +503,7 @@ export function WorkspaceCanvas({
                       <p className="mt-1 text-[11px] leading-4 text-muted">
                         {impact.reason}
                       </p>
-                      <div className="mt-2 h-px bg-white/5">
+                      <div className="mt-2 h-px bg-line">
                         <div
                           className="h-px bg-violet/70"
                           style={{ width: `${impact.confidence * 100}%` }}

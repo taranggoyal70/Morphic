@@ -1,14 +1,14 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Manrope } from "next/font/google";
 import { Toaster } from "sonner";
 
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
 });
 
@@ -29,36 +29,44 @@ export const metadata: Metadata = {
   ),
 };
 
+export const viewport: Viewport = {
+  colorScheme: "light",
+  themeColor: "#ffffff",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-ink text-white antialiased`}
+        className={`${manrope.variable} ${geistMono.variable} bg-ink text-paper antialiased`}
       >
         <ClerkProvider
           appearance={{
             variables: {
-              colorPrimary: "#5278e9",
-              colorBackground: "#0d1213",
-              colorForeground: "#eef3f1",
-              colorMutedForeground: "#82908d",
-              colorInput: "#12191b",
-              colorInputForeground: "#eef3f1",
-              borderRadius: "0.625rem",
+              colorPrimary: "#024ad8",
+              colorBackground: "#ffffff",
+              colorForeground: "#1a1a1a",
+              colorMutedForeground: "#636363",
+              colorInput: "#ffffff",
+              colorInputForeground: "#1a1a1a",
+              borderRadius: "0.25rem",
             },
             elements: {
-              cardBox: "shadow-2xl shadow-black/40",
-              card: "border border-white/10",
+              cardBox: "shadow-sm shadow-black/10",
+              card: "border border-black/10",
             },
           }}
         >
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
           {children}
           <Toaster
-            theme="dark"
+            theme="light"
             richColors
             toastOptions={{ className: "font-sans" }}
           />

@@ -10,6 +10,7 @@ import {
   updateCodexRun,
 } from "@/lib/codex-runs";
 import { toErrorResponse } from "@/lib/errors";
+import { parseJsonBody } from "@/lib/request";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { codexRunWorkflow } from "@/workflows/codex-run";
 
@@ -34,7 +35,7 @@ export async function POST(
       window: "1 h",
     });
     const { runId } = await context.params;
-    const input = approvalInput.parse(await request.json());
+    const input = approvalInput.parse(await parseJsonBody(request));
     if (input.decision === "reject") {
       await rejectCodexRun(user.id, runId, input.note);
       await recordAuditEvent({
@@ -54,18 +55,9 @@ export async function POST(
       resourceType: "codex_run",
       resourceId: runId,
     });
+    let workflowRun: Awaited<ReturnType<typeof start>>;
     try {
-      const workflowRun = await start(codexRunWorkflow, [
-        { userId: user.id, runId },
-      ]);
-      await setCodexWorkflowRunId(user.id, runId, workflowRun.runId);
-      return Response.json(
-        {
-          status: "queued",
-          workflowRunId: workflowRun.runId,
-        },
-        { status: 202 },
-      );
+      workflowRun = await start(codexRunWorkflow, [{ userId: user.id, runId }]);
     } catch (error) {
       await updateCodexRun(runId, {
         status: "failed",
@@ -77,6 +69,26 @@ export async function POST(
       });
       throw error;
     }
+
+    let trackingPersisted = true;
+    try {
+      await setCodexWorkflowRunId(user.id, runId, workflowRun.runId);
+    } catch (error) {
+      trackingPersisted = false;
+      console.error("Workflow started but its tracking ID could not be saved", {
+        runId,
+        workflowRunId: workflowRun.runId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return Response.json(
+      {
+        status: "queued",
+        workflowRunId: workflowRun.runId,
+        trackingPersisted,
+      },
+      { status: 202 },
+    );
   } catch (error) {
     return toErrorResponse(error);
   }

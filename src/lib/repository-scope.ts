@@ -69,7 +69,10 @@ export function selectRepositoryScope(
       path,
       score: pathScore(path, taskTokens, impactPaths, impactDirectories),
     }))
-    .sort((left, right) => right.score - left.score || left.path.localeCompare(right.path))
+    .sort(
+      (left, right) =>
+        right.score - left.score || left.path.localeCompare(right.path),
+    )
     .slice(0, limit)
     .map(({ path }) => path);
 

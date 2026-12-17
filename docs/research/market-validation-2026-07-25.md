@@ -45,16 +45,16 @@ distribution, trust certifications, and enterprise sales teams.
 
 ## Competitive map
 
-| Layer | Representative products | Shipped overlap |
-| --- | --- | --- |
-| Planning and issue-to-PR | Linear Agent, GitHub Copilot agents | Shared issue/code context, cloud coding sessions, PRs, governance and audit |
-| Agent orchestration | Warp Oz, Factory, GitHub Agent HQ | Multi-harness execution, memory, permissions, sandboxes, audit and cost controls |
-| Code context | Augment Context Engine, Sourcegraph, Qodo, Greptile | Cross-repo retrieval, graphs, history and MCP access |
-| Code review and standards | Qodo, Greptile, CodeRabbit | Context-aware review, rules, learning and PR enforcement |
-| Coding-agent governance | Endor Labs, Snyk Evo ADS, Semgrep Guardian, OX VibeSec | Agent inventory, command/tool/file policies, hooks and security scanning |
-| Provenance | Entire | Agent prompts, tool activity, decisions and commits linked as durable checkpoints |
-| AI application evals | Braintrust, LangSmith, Patronus | Production traces, regression datasets, agent trajectories, guardrails and CI evals |
-| Supply-chain attestation | GitHub Attestations, SLSA, Sigstore, in-toto | Signed source/build provenance, policy verification and admission enforcement |
+| Layer                     | Representative products                                | Shipped overlap                                                                     |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Planning and issue-to-PR  | Linear Agent, GitHub Copilot agents                    | Shared issue/code context, cloud coding sessions, PRs, governance and audit         |
+| Agent orchestration       | Warp Oz, Factory, GitHub Agent HQ                      | Multi-harness execution, memory, permissions, sandboxes, audit and cost controls    |
+| Code context              | Augment Context Engine, Sourcegraph, Qodo, Greptile    | Cross-repo retrieval, graphs, history and MCP access                                |
+| Code review and standards | Qodo, Greptile, CodeRabbit                             | Context-aware review, rules, learning and PR enforcement                            |
+| Coding-agent governance   | Endor Labs, Snyk Evo ADS, Semgrep Guardian, OX VibeSec | Agent inventory, command/tool/file policies, hooks and security scanning            |
+| Provenance                | Entire                                                 | Agent prompts, tool activity, decisions and commits linked as durable checkpoints   |
+| AI application evals      | Braintrust, LangSmith, Patronus                        | Production traces, regression datasets, agent trajectories, guardrails and CI evals |
+| Supply-chain attestation  | GitHub Attestations, SLSA, Sigstore, in-toto           | Signed source/build provenance, policy verification and admission enforcement       |
 
 Primary sources:
 

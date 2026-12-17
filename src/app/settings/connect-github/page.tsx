@@ -38,30 +38,35 @@ export default async function ConnectGitHubPage({
   }
 
   return (
-    <main className="mx-auto max-w-[640px] px-5 py-10 sm:px-8 lg:py-16">
+    <main
+      id="main-content"
+      className="mx-auto max-w-[640px] px-5 py-10 sm:px-8 lg:py-16"
+    >
       <Link
         href={"/workspaces" as Route}
-        className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-light transition hover:text-paper"
+        className="mb-8 inline-flex min-h-10 items-center gap-1.5 rounded px-2 text-sm text-muted-light transition hover:bg-surface hover:text-paper"
       >
         <ArrowLeftIcon size={14} />
         Back to workspaces
       </Link>
 
-      <div className="rounded-xl border border-line-strong bg-surface px-6 py-8">
+      <div className="rounded-2xl border border-line-strong bg-surface-raised px-6 py-8 shadow-[0_2px_8px_rgba(26,26,26,.08)] sm:px-8">
         <div className="flex items-center gap-3">
-          <span className="inline-flex size-12 items-center justify-center rounded-xl border border-line bg-ink">
+          <span className="inline-flex size-12 items-center justify-center rounded-xl border border-evidence/30 bg-evidence/10 text-evidence">
             <GithubLogoIcon size={24} weight="fill" />
           </span>
           <div>
-            <h1 className="text-xl font-semibold text-paper">Connect GitHub</h1>
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-paper">
+              Connect repository evidence
+            </h1>
             <p className="mt-0.5 text-sm text-muted">
-              Morphic needs access to your repositories
+              Authorize the source Morphic will ground every route in
             </p>
           </div>
         </div>
 
         <div className="mt-8 space-y-4">
-          <div className="flex items-start gap-3 rounded-lg border border-line bg-ink/50 px-4 py-3.5">
+          <div className="flex items-start gap-3 rounded-xl border border-line bg-ink/65 px-4 py-4">
             {githubConnected ? (
               <CheckCircleIcon
                 size={18}
@@ -96,7 +101,7 @@ export default async function ConnectGitHubPage({
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border border-line bg-ink/50 px-4 py-3.5">
+          <div className="flex items-start gap-3 rounded-xl border border-line bg-ink/65 px-4 py-4">
             {repositories.length > 0 ? (
               <CheckCircleIcon
                 size={18}
@@ -135,7 +140,7 @@ export default async function ConnectGitHubPage({
           <div className="mt-6 text-center">
             <Link
               href={"/workspaces" as Route}
-              className="inline-flex h-10 items-center rounded-lg bg-violet px-5 text-sm font-semibold text-white transition hover:bg-violet-light hover:text-ink"
+              className="inline-flex h-11 items-center rounded bg-evidence px-6 text-sm font-semibold uppercase tracking-[0.05em] text-ink transition hover:bg-evidence-soft"
             >
               Create your first workspace
             </Link>

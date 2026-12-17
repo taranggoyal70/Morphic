@@ -5,6 +5,7 @@ import { requireMorphicUser } from "@/lib/auth";
 import { createWorkspaceSchema } from "@/lib/domain/workspace";
 import { toErrorResponse } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/request";
 import {
   createWorkspaceRecord,
   listWorkspaces,
@@ -15,9 +16,12 @@ import { generateWorkspaceWorkflow } from "@/workflows/generate-workspace";
 export async function GET() {
   try {
     const user = await requireMorphicUser();
-    return Response.json({
-      workspaces: await listWorkspaces(user.id),
-    });
+    return Response.json(
+      {
+        workspaces: await listWorkspaces(user.id),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     return toErrorResponse(error);
   }
@@ -32,7 +36,7 @@ export async function POST(request: Request) {
       limit: 6,
       window: "1 h",
     });
-    const input = createWorkspaceSchema.parse(await request.json());
+    const input = createWorkspaceSchema.parse(await parseJsonBody(request));
     const workspace = await createWorkspaceRecord({
       userId: user.id,
       ...input,

@@ -326,10 +326,10 @@ export async function executeToolCall(
         commandResult: { status: "blocked", exitCode: null },
       };
     }
-    const beforeStatusResult = await sandbox.runCommand(
-      "bash",
-      ["-lc", `cd ${SANDBOX_CWD} && git status --porcelain`],
-    );
+    const beforeStatusResult = await sandbox.runCommand("bash", [
+      "-lc",
+      `cd ${SANDBOX_CWD} && git status --porcelain`,
+    ]);
     const result = await sandbox.runCommand(
       "bash",
       ["-lc", `cd ${SANDBOX_CWD} && ${command}`],
@@ -337,10 +337,10 @@ export async function executeToolCall(
         timeoutMs: 120_000,
       },
     );
-    const afterStatusResult = await sandbox.runCommand(
-      "bash",
-      ["-lc", `cd ${SANDBOX_CWD} && git status --porcelain`],
-    );
+    const afterStatusResult = await sandbox.runCommand("bash", [
+      "-lc",
+      `cd ${SANDBOX_CWD} && git status --porcelain`,
+    ]);
     const stdout = (await result.stdout()).trim();
     const stderr = (await result.stderr()).trim();
     const changedTree =

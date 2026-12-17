@@ -49,10 +49,10 @@ describe("CreateWorkspaceForm", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Repository evidence"), {
+    fireEvent.change(screen.getByLabelText("Evidence source"), {
       target: { value: "11111111-1111-4111-8111-111111111111" },
     });
-    fireEvent.change(screen.getByLabelText("What outcome are you driving?"), {
+    fireEvent.change(screen.getByLabelText("Verifiable outcome"), {
       target: { value: "Prevent duplicate charges after tool retries" },
     });
     fireEvent.change(screen.getByLabelText("Incident source"), {
@@ -140,13 +140,15 @@ describe("CreateWorkspaceForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /General objective/ }));
     expect(screen.queryByLabelText("Incident source")).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Repository evidence"), {
+    fireEvent.change(screen.getByLabelText("Evidence source"), {
       target: { value: "11111111-1111-4111-8111-111111111111" },
     });
-    fireEvent.change(screen.getByLabelText("What outcome are you driving?"), {
+    fireEvent.change(screen.getByLabelText("Verifiable outcome"), {
       target: { value: "Ship reliable customer onboarding" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Shape workspace" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create evidence route" }),
+    );
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     const [, request] = fetchMock.mock.calls[0] as [string, RequestInit];

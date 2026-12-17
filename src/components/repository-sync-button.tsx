@@ -51,7 +51,7 @@ export function RepositorySyncButton({
       type="button"
       onClick={sync}
       disabled={pending}
-      className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-raised px-3.5 py-2 text-sm font-medium text-paper transition hover:bg-surface-hover disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex min-h-11 items-center gap-2 rounded border border-paper bg-surface-raised px-4 text-sm font-semibold uppercase tracking-[0.05em] text-paper transition hover:border-evidence hover:text-evidence disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? (
         <ArrowsClockwiseIcon size={16} className="animate-spin" />

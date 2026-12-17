@@ -2,8 +2,10 @@
 
 import { ArrowRightIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { CharacterCounter } from "@/components/character-counter";
 
 type RepositoryOption = {
   id: string;
@@ -25,11 +27,40 @@ export function CreateWorkspaceForm({
   const [acceptanceCriteria, setAcceptanceCriteria] = useState<string[]>([]);
   const [acceptanceCriterionDraft, setAcceptanceCriterionDraft] = useState("");
 
+  const [constraintMessage, setConstraintMessage] = useState("");
+  const [objectiveLength, setObjectiveLength] = useState(0);
+  const targetDateRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    const timezoneOffset = now.getTimezoneOffset() * 60_000;
+    if (targetDateRef.current) {
+      targetDateRef.current.min = new Date(now.getTime() - timezoneOffset)
+        .toISOString()
+        .slice(0, 16);
+    }
+  }, []);
+
   function addConstraint() {
     const next = constraintDraft.trim();
-    if (!next || constraints.includes(next) || constraints.length >= 12) return;
+    if (!next) return;
+    if (
+      constraints.some(
+        (constraint) =>
+          constraint.toLocaleLowerCase() === next.toLocaleLowerCase(),
+      )
+    ) {
+      setConstraintMessage("That guardrail is already included.");
+      return;
+    }
+    if (constraints.length >= 12) {
+      setConstraintMessage("A workspace can include up to 12 guardrails.");
+      return;
+    }
     setConstraints((current) => [...current, next]);
     setConstraintDraft("");
+    setConstraintMessage("");
   }
 
   function addAcceptanceCriterion() {
@@ -106,8 +137,11 @@ export function CreateWorkspaceForm({
   }
 
   return (
-    <form onSubmit={submit} className="mt-8">
-      <fieldset className="mb-7 grid gap-2 rounded-xl border border-line-strong bg-surface/60 p-1.5 sm:grid-cols-2">
+    <form
+      onSubmit={submit}
+      className="mt-10 rounded-2xl border border-line bg-surface-raised p-5 shadow-[0_2px_8px_rgba(26,26,26,.08)] sm:p-7"
+    >
+      <fieldset className="mb-7 grid gap-2 rounded-xl border border-line-strong bg-surface p-1.5 sm:grid-cols-2">
         <legend className="sr-only">Workspace type</legend>
         <button
           type="button"
@@ -116,7 +150,7 @@ export function CreateWorkspaceForm({
           className={`rounded-lg px-4 py-3 text-left transition ${
             mode === "incident"
               ? "bg-violet/15 text-paper ring-1 ring-violet/35"
-              : "text-muted-light hover:bg-white/5 hover:text-paper"
+              : "text-muted-light hover:bg-surface-hover hover:text-paper"
           }`}
         >
           <span className="block text-sm font-semibold">
@@ -134,7 +168,7 @@ export function CreateWorkspaceForm({
           className={`rounded-lg px-4 py-3 text-left transition ${
             mode === "objective"
               ? "bg-violet/15 text-paper ring-1 ring-violet/35"
-              : "text-muted-light hover:bg-white/5 hover:text-paper"
+              : "text-muted-light hover:bg-surface-hover hover:text-paper"
           }`}
         >
           <span className="block text-sm font-semibold">General objective</span>
@@ -150,7 +184,7 @@ export function CreateWorkspaceForm({
             htmlFor="objective"
             className="mb-2 block text-sm font-medium text-paper"
           >
-            What outcome are you driving?
+            Verifiable outcome
           </label>
           <textarea
             id="objective"
@@ -159,14 +193,22 @@ export function CreateWorkspaceForm({
             minLength={8}
             maxLength={500}
             autoFocus
-            placeholder="Ship onboarding by Friday"
-            className="min-h-36 w-full resize-none rounded-xl border border-line-strong bg-surface px-4 py-3 text-[17px] leading-7 text-paper placeholder:text-muted focus:border-violet"
+            onChange={(event) => setObjectiveLength(event.target.value.length)}
+            placeholder="Ship organization onboarding with invitation and recovery paths"
+            className="min-h-40 w-full resize-none rounded-xl border border-line-strong bg-ink px-4 py-4 text-lg leading-7 text-paper placeholder:text-muted focus:border-evidence"
           />
-          <p className="mt-2 text-xs text-muted">
-            {mode === "incident"
-              ? "State the behavior that must be prevented, not the implementation."
-              : "Use an observable outcome, not a broad project name."}
-          </p>
+          <div className="mt-2 flex items-start justify-between gap-4">
+            <p className="text-xs text-muted">
+              {mode === "incident"
+                ? "State the behavior that must be prevented, not the implementation."
+                : "Describe the result a reviewer could confirm, not a project label."}
+            </p>
+            <CharacterCounter
+              current={objectiveLength}
+              maximum={500}
+              label="Objective"
+            />
+          </div>
         </div>
 
         <div className="space-y-5">
@@ -175,17 +217,17 @@ export function CreateWorkspaceForm({
               htmlFor="repositoryId"
               className="mb-2 block text-sm font-medium text-paper"
             >
-              Repository evidence
+              Evidence source
             </label>
             <select
               id="repositoryId"
               name="repositoryId"
               required
               defaultValue=""
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper"
+              className="h-12 w-full rounded border border-line-strong bg-ink px-3 text-sm text-paper focus:border-paper"
             >
               <option value="" disabled>
-                Select a GitHub repository
+                Choose a GitHub repository
               </option>
               {repositories.map((repository) => (
                 <option key={repository.id} value={repository.id}>
@@ -200,15 +242,19 @@ export function CreateWorkspaceForm({
               htmlFor="targetDate"
               className="mb-2 block text-sm font-medium text-paper"
             >
-              Target date
+              Review target
               <span className="ml-1 font-normal text-muted">optional</span>
             </label>
             <input
               id="targetDate"
+              ref={targetDateRef}
               name="targetDate"
               type="datetime-local"
-              className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper"
+              className="h-12 w-full rounded border border-line-strong bg-ink px-3 text-sm text-paper focus:border-paper"
             />
+            <p className="mt-2 text-xs text-muted">
+              Past review targets are not accepted.
+            </p>
           </div>
         </div>
       </div>
@@ -386,7 +432,7 @@ export function CreateWorkspaceForm({
                 type="button"
                 onClick={addAcceptanceCriterion}
                 disabled={acceptanceCriteria.length >= 8}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-xs font-medium text-muted-light transition hover:bg-white/5 hover:text-paper disabled:opacity-40"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line-strong px-3 text-xs font-medium text-muted-light transition hover:bg-surface-hover hover:text-paper disabled:opacity-40"
               >
                 <PlusIcon size={14} />
                 Add acceptance criterion
@@ -437,19 +483,30 @@ export function CreateWorkspaceForm({
         </section>
       )}
 
-      <div className="mt-7 border-t border-line pt-6">
-        <label
-          htmlFor="constraint"
-          className="mb-2 block text-sm font-medium text-paper"
-        >
-          Constraints
-          <span className="ml-1 font-normal text-muted">optional</span>
-        </label>
+      <div className="mt-7 rounded-xl border border-line bg-ink/55 p-4 sm:p-5">
+        <div className="mb-2 flex items-center justify-between gap-4">
+          <label
+            htmlFor="constraint"
+            className="text-sm font-medium text-paper"
+          >
+            Guardrails
+            <span className="ml-1 font-normal text-muted">optional</span>
+          </label>
+          <output
+            className="font-mono text-[10px] text-muted"
+            aria-live="polite"
+          >
+            {constraints.length} of 12 guardrails
+          </output>
+        </div>
         <div className="flex max-w-2xl gap-2">
           <input
             id="constraint"
             value={constraintDraft}
-            onChange={(event) => setConstraintDraft(event.target.value)}
+            onChange={(event) => {
+              setConstraintDraft(event.target.value);
+              setConstraintMessage("");
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
@@ -458,23 +515,34 @@ export function CreateWorkspaceForm({
             }}
             maxLength={180}
             placeholder="No authentication changes"
-            className="h-10 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper placeholder:text-muted"
+            className="h-11 min-w-0 flex-1 rounded border border-line-strong bg-ink px-3 text-sm text-paper placeholder:text-muted focus:border-paper"
           />
           <button
             type="button"
             onClick={addConstraint}
-            className="inline-flex size-10 items-center justify-center rounded-lg border border-line-strong text-muted-light transition hover:bg-white/5 hover:text-paper"
+            disabled={!constraintDraft.trim() || constraints.length >= 12}
+            className="inline-flex size-11 items-center justify-center rounded border border-paper text-paper transition hover:border-evidence hover:text-evidence disabled:cursor-not-allowed disabled:border-line disabled:text-muted"
             aria-label="Add constraint"
           >
             <PlusIcon size={16} />
           </button>
         </div>
+        <div className="mt-2 max-w-2xl text-right">
+          <CharacterCounter
+            current={constraintDraft.length}
+            maximum={180}
+            label="Guardrail"
+          />
+        </div>
+        <p aria-live="polite" className="mt-1 min-h-4 text-xs text-amber">
+          {constraintMessage}
+        </p>
         {constraints.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {constraints.map((constraint) => (
               <span
                 key={constraint}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-xs text-muted-light"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-surface-raised px-2.5 py-1.5 text-xs text-muted-light"
               >
                 {constraint}
                 <button
@@ -484,7 +552,7 @@ export function CreateWorkspaceForm({
                       current.filter((value) => value !== constraint),
                     )
                   }
-                  className="text-muted transition hover:text-paper"
+                  className="inline-flex size-6 items-center justify-center rounded text-muted transition hover:bg-surface-hover hover:text-paper"
                   aria-label={`Remove ${constraint}`}
                 >
                   <XIcon size={12} />
@@ -503,13 +571,13 @@ export function CreateWorkspaceForm({
             repositories.length === 0 ||
             (mode === "incident" && acceptanceCriteria.length === 0)
           }
-          className="inline-flex items-center gap-2 rounded-lg bg-violet px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-light hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-2 rounded bg-evidence px-6 text-sm font-semibold uppercase tracking-[0.05em] text-ink transition hover:bg-evidence-soft disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending
-            ? "Compiling…"
+            ? "Mapping evidence…"
             : mode === "incident"
               ? "Create incident-driven workspace"
-              : "Shape workspace"}
+              : "Create evidence route"}
           {!pending && <ArrowRightIcon size={16} weight="bold" />}
         </button>
       </div>

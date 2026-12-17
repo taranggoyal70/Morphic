@@ -30,8 +30,8 @@ describe("assertReviewedCommit", () => {
   });
 
   it("rejects execution when sandbox HEAD drifted", () => {
-    expect(() =>
-      assertReviewedCommit("b".repeat(40), "c".repeat(40)),
-    ).toThrow("Sandbox HEAD does not match");
+    expect(() => assertReviewedCommit("b".repeat(40), "c".repeat(40))).toThrow(
+      "Sandbox HEAD does not match",
+    );
   });
 });

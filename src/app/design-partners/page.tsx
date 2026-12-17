@@ -60,14 +60,14 @@ export default async function DesignPartnersPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/demo"
-            className="rounded-lg px-3 py-2 text-sm text-muted-light transition hover:bg-white/5 hover:text-paper"
+            className="rounded-lg px-3 py-2 text-sm text-muted-light transition hover:bg-surface-hover hover:text-paper"
           >
             Product demo
           </Link>
           {!userId && (
             <Link
               href={"/sign-in?redirect_url=/design-partners" as Route}
-              className="rounded-lg border border-line-strong px-3 py-2 text-sm text-paper transition hover:border-violet/50 hover:bg-white/5"
+              className="rounded-lg border border-line-strong px-3 py-2 text-sm text-paper transition hover:border-violet/50 hover:bg-surface-hover"
             >
               Sign in
             </Link>
@@ -100,14 +100,14 @@ export default async function DesignPartnersPage() {
             </a>
             <Link
               href="/demo"
-              className="inline-flex items-center rounded-lg border border-line-strong px-5 py-3 text-sm font-medium text-paper transition hover:border-violet/50 hover:bg-white/5"
+              className="inline-flex items-center rounded-lg border border-line-strong px-5 py-3 text-sm font-medium text-paper transition hover:border-violet/50 hover:bg-surface-hover"
             >
               Inspect the evidence model
             </Link>
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[0_24px_70px_rgba(0,0,0,0.38)]">
+        <div className="overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[0_2px_8px_rgba(26,26,26,.08)]">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-violet-light">

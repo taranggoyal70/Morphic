@@ -13,6 +13,12 @@ export class AppError extends Error {
 }
 
 export function toErrorResponse(error: unknown) {
+  const requestId = crypto.randomUUID();
+  const responseHeaders = {
+    "Cache-Control": "no-store",
+    "X-Request-Id": requestId,
+  };
+
   if (error instanceof ZodError) {
     return Response.json(
       {
@@ -26,11 +32,23 @@ export function toErrorResponse(error: unknown) {
           },
         },
       },
-      { status: 400 },
+      { status: 400, headers: responseHeaders },
     );
   }
 
   if (error instanceof AppError) {
+    const headers = new Headers(responseHeaders);
+    const resetAt = error.details?.resetAt;
+    if (
+      error.status === 429 &&
+      typeof resetAt === "number" &&
+      Number.isFinite(resetAt)
+    ) {
+      headers.set(
+        "Retry-After",
+        String(Math.max(1, Math.ceil((resetAt - Date.now()) / 1_000))),
+      );
+    }
     return Response.json(
       {
         error: {
@@ -39,11 +57,14 @@ export function toErrorResponse(error: unknown) {
           details: error.details,
         },
       },
-      { status: error.status },
+      {
+        status: error.status,
+        headers,
+      },
     );
   }
 
-  console.error("Unhandled request error", error);
+  console.error("Unhandled request error", { requestId, error });
   return Response.json(
     {
       error: {
@@ -51,6 +72,6 @@ export function toErrorResponse(error: unknown) {
         message: "Something went wrong. Please try again.",
       },
     },
-    { status: 500 },
+    { status: 500, headers: responseHeaders },
   );
 }

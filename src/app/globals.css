@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #080b0c;
-  --surface: #0d1213;
-  --surface-raised: #12191b;
-  --surface-hover: #182124;
-  --line: rgba(221, 235, 231, 0.09);
-  --line-strong: rgba(221, 235, 231, 0.17);
-  --muted: #82908d;
-  --muted-light: #acb8b5;
-  --paper: #eef3f1;
-  --violet: #5278e9;
-  --violet-light: #91aaf4;
-  --mint: #58c99a;
-  --amber: #e6a85c;
-  --danger: #ef6a72;
+  --ink: #ffffff;
+  --surface: #f7f7f7;
+  --surface-raised: #ffffff;
+  --surface-hover: #e8e8e8;
+  --line: #e8e8e8;
+  --line-strong: #c2c2c2;
+  --muted: #636363;
+  --muted-light: #3d3d3d;
+  --paper: #1a1a1a;
+  --violet: #024ad8;
+  --violet-light: #296ef9;
+  --mint: #356373;
+  --amber: #b3262b;
+  --danger: #5a1313;
 }
 
 @theme inline {
@@ -32,8 +32,13 @@
   --color-mint: var(--mint);
   --color-amber: var(--amber);
   --color-danger: var(--danger);
-  --font-sans: var(--font-geist-sans);
+  --color-evidence: var(--violet);
+  --color-evidence-soft: var(--violet-light);
+  --color-decision: var(--amber);
+  --color-resolved: var(--mint);
+  --font-sans: var(--font-manrope);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-manrope);
 }
 
 * {
@@ -42,16 +47,15 @@
 
 html {
   background: var(--ink);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   min-height: 100vh;
-  background:
-    linear-gradient(rgba(145, 170, 244, 0.025) 1px, transparent 1px),
-    var(--ink);
-  background-size: 100% 32px;
-  font-feature-settings: "ss01" 1, "cv02" 1;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-manrope), Arial, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
 .font-mono {
@@ -59,7 +63,30 @@ body {
 }
 
 ::selection {
-  background: rgba(82, 120, 233, 0.42);
+  background: #c9e0fc;
+  color: #1a1a1a;
+}
+
+.font-display {
+  font-family: var(--font-manrope), Arial, sans-serif;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 100;
+  translate: 0 -160%;
+  border-radius: 8px;
+  background: var(--paper);
+  padding: 10px 14px;
+  color: var(--ink);
+  font-weight: 700;
+  transition: translate 160ms ease;
+}
+
+.skip-link:focus {
+  translate: 0;
 }
 
 button,
@@ -70,29 +97,22 @@ select {
   outline-color: var(--violet);
 }
 
+button,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--violet-light);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(82, 120, 233, 0.18);
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
 }
 
 :focus:not(:focus-visible) {
   outline: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 ::-webkit-scrollbar {
@@ -107,6 +127,282 @@ select:focus-visible {
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(26, 26, 26, 0.24);
   background-clip: padding-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Authentication is the first workspace state, not a detached vendor page. */
+.morphic-auth-shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 1.08fr) minmax(480px, 0.92fr);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.morphic-auth-story {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  border-right: 1px solid var(--line-strong);
+  border-right-color: var(--line-strong);
+  background: var(--surface);
+  padding: 32px clamp(34px, 5vw, 76px) 44px;
+}
+
+.morphic-auth-brand {
+  width: fit-content;
+}
+
+.morphic-auth-copy {
+  max-width: 720px;
+  margin: auto 0 42px;
+}
+
+.morphic-auth-copy > p {
+  margin: 0 0 24px;
+  color: var(--violet);
+  font: 750 11px var(--font-geist-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.morphic-auth-copy h1 {
+  margin: 0;
+  font-family: var(--font-manrope), Arial, sans-serif;
+  font-size: clamp(50px, 5.2vw, 78px);
+  font-weight: 650;
+  line-height: 0.93;
+  letter-spacing: -0.055em;
+}
+
+.morphic-auth-copy h1 span {
+  color: var(--muted-light);
+}
+
+.morphic-auth-copy > small {
+  display: block;
+  margin-top: 25px;
+  max-width: 620px;
+  color: var(--muted-light);
+  font-size: 16px;
+}
+
+.morphic-auth-route {
+  width: min(100%, 680px);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--ink);
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.08);
+}
+
+.morphic-auth-route-head {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 20px;
+}
+
+.morphic-auth-route-head > span {
+  color: var(--violet);
+  font: 700 10px var(--font-geist-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+
+.morphic-auth-route-head > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+  font-size: 12px;
+}
+
+.morphic-auth-route ol {
+  margin: 0;
+  padding: 8px 20px 12px;
+  list-style: none;
+}
+
+.morphic-auth-route li {
+  display: grid;
+  min-height: 62px;
+  grid-template-columns: 28px 24px 1fr;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  color: var(--violet);
+}
+
+.morphic-auth-route li:last-child {
+  border-bottom: 0;
+  color: var(--mint);
+}
+
+.morphic-auth-route-number {
+  color: var(--muted);
+  font: 10px var(--font-geist-mono);
+}
+
+.morphic-auth-route li div {
+  display: grid;
+  gap: 4px;
+}
+
+.morphic-auth-route li strong {
+  color: var(--paper);
+  font-size: 13px;
+}
+
+.morphic-auth-route li small {
+  color: var(--muted);
+  font: 10px var(--font-geist-mono);
+}
+
+.morphic-auth-form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  padding: 52px clamp(28px, 5vw, 72px);
+}
+
+.morphic-auth-mobile-brand {
+  display: none;
+  width: min(100%, 420px);
+}
+
+.morphic-auth-form-kicker {
+  width: min(100%, 420px);
+  margin: 0 0 16px;
+  color: var(--violet);
+  font: 700 10px var(--font-geist-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+
+.morphic-auth-back {
+  width: min(100%, 420px);
+  margin-top: 22px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-light);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.morphic-auth-back:hover {
+  color: var(--violet);
+}
+
+.morphic-auth-clerk-root,
+.morphic-auth-clerk-box {
+  width: min(100%, 420px) !important;
+}
+
+.morphic-auth-clerk-card {
+  border-color: var(--line-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 8px rgba(26, 26, 26, 0.08) !important;
+}
+
+.morphic-auth-social,
+.morphic-auth-input,
+.morphic-auth-submit {
+  min-height: 48px !important;
+}
+
+@media (max-width: 900px) {
+  .morphic-auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .morphic-auth-story {
+    display: none;
+  }
+
+  .morphic-auth-mobile-brand {
+    display: block;
+  }
+
+  .morphic-auth-form {
+    min-height: 100vh;
+    justify-content: flex-start;
+    padding-top: 32px;
+  }
+
+  .morphic-auth-mobile-brand {
+    margin-bottom: clamp(34px, 9vh, 84px);
+  }
+}
+
+.morphic-auth-submit {
+  background: var(--violet) !important;
+  color: var(--ink) !important;
+  font-weight: 750 !important;
+}
+/* Authentication continues the execution-brief layout instead of a split SaaS hero. */
+@media (min-width: 901px) {
+  .morphic-auth-shell {
+    display: block;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .morphic-auth-story {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.08fr) minmax(460px, 0.92fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(48px, 7vw, 110px);
+    border-right: 0;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--surface);
+    padding: 28px clamp(34px, 6vw, 96px) 48px;
+  }
+
+  .morphic-auth-brand {
+    grid-column: 1 / -1;
+  }
+
+  .morphic-auth-copy {
+    align-self: end;
+    margin: 64px 0 0;
+  }
+
+  .morphic-auth-copy h1 {
+    font-size: clamp(52px, 5vw, 76px);
+  }
+
+  .morphic-auth-route {
+    align-self: end;
+    width: 100%;
+    margin-top: 64px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .morphic-auth-form {
+    min-height: 650px;
+    border-bottom: 1px solid var(--line);
+    padding-block: 64px 80px;
+  }
 }

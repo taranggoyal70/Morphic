@@ -9,12 +9,14 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { ApprovalEvidence } from "@/components/approval-evidence";
+import { CharacterCounter } from "@/components/character-counter";
 import { RunTimeline } from "@/components/run-timeline";
 import type { IncidentEvidence } from "@/lib/domain/incident";
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 type CodexRun = {
   id: string;
@@ -55,21 +57,17 @@ export function CodexPanel({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [instruction, setInstruction] = useState("");
   const hasActiveRun = runs.some((run) => activeStatuses.has(run.status));
 
-  useEffect(() => {
-    if (!hasActiveRun) return;
-    const timer = window.setInterval(() => router.refresh(), 4_000);
-    return () => window.clearInterval(timer);
-  }, [hasActiveRun, router]);
+  const refreshRuns = useCallback(() => router.refresh(), [router]);
+  useVisiblePolling(refreshRuns, 4_000, hasActiveRun);
 
   async function createRun(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const instruction = String(
-      new FormData(form).get("instruction") ?? "",
-    ).trim();
-    if (!instruction) return;
+    const normalizedInstruction = instruction.trim();
+    if (!normalizedInstruction) return;
     setPending(true);
     try {
       const response = await fetch("/api/codex-runs", {
@@ -77,7 +75,7 @@ export function CodexPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceId,
-          instruction,
+          instruction: normalizedInstruction,
           approvalRequired: true,
         }),
       });
@@ -88,6 +86,7 @@ export function CodexPanel({
         throw new Error(payload.error?.message ?? "Run could not be created.");
       }
       form.reset();
+      setInstruction("");
       toast.success("Agent proposal created. Review it before approval.");
       router.refresh();
     } catch (error) {
@@ -164,16 +163,17 @@ export function CodexPanel({
   }
 
   return (
-    <section className="border-t border-line bg-surface/55">
+    <section className="border-t border-line bg-surface">
       <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2">
           <ShieldChevronIcon
             size={18}
             weight="duotone"
             className="text-violet-light"
+            aria-hidden="true"
           />
           <h2 className="text-sm font-semibold text-paper">Change control</h2>
-          <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted">
+          <span className="rounded bg-surface-hover px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted">
             Snapshot-bound
           </span>
         </div>
@@ -182,21 +182,32 @@ export function CodexPanel({
           onSubmit={createRun}
           className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
-          <input
-            name="instruction"
-            required
-            minLength={8}
-            maxLength={4_000}
-            disabled={!workspaceReady || pending}
-            placeholder="Propose a scoped agent task from this objective…"
-            className="h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper placeholder:text-muted"
-          />
+          <div className="min-w-0 flex-1">
+            <input
+              name="instruction"
+              value={instruction}
+              onChange={(event) => setInstruction(event.target.value)}
+              required
+              minLength={8}
+              maxLength={4_000}
+              disabled={!workspaceReady || pending}
+              placeholder="Propose a scoped agent task from this objective…"
+              className="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper placeholder:text-muted"
+            />
+            <div className="mt-1 text-right">
+              <CharacterCounter
+                current={instruction.length}
+                maximum={4_000}
+                label="Agent instruction"
+              />
+            </div>
+          </div>
           <button
             type="submit"
             disabled={!workspaceReady || pending}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-violet/40 bg-violet/10 px-4 text-sm font-medium text-violet-light transition hover:bg-violet/20 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <PlayIcon size={15} weight="fill" />
+            <PlayIcon size={15} weight="fill" aria-hidden="true" />
             Create proposal
           </button>
         </form>
@@ -242,13 +253,17 @@ export function CodexPanel({
                           className="text-danger"
                         />
                       ) : (
-                        <span className="size-3.5 rounded-full border border-amber bg-amber/10" />
+                        <span
+                          className="size-3.5 rounded-full border border-amber bg-amber/10"
+                          aria-hidden="true"
+                        />
                       )}
                       <p className="truncate text-sm font-medium text-paper">
                         {run.instruction}
                       </p>
                     </div>
                     <p
+                      aria-live="polite"
                       aria-label={`Run status: ${run.status.replaceAll("_", " ")}`}
                       className="mt-1 pl-[22px] font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
                     >
@@ -278,7 +293,7 @@ export function CodexPanel({
                         type="button"
                         disabled={pending}
                         onClick={() => decide(run.id, "reject")}
-                        className="rounded-lg border border-line-strong px-3 py-1.5 text-xs font-medium text-muted-light transition hover:bg-white/5 hover:text-paper disabled:opacity-50"
+                        className="rounded border border-line-strong px-3 py-1.5 text-xs font-medium text-muted-light transition hover:bg-surface-hover hover:text-paper disabled:opacity-50"
                       >
                         Reject
                       </button>
@@ -286,7 +301,7 @@ export function CodexPanel({
                         type="button"
                         disabled={pending}
                         onClick={() => decide(run.id, "approve")}
-                        className="rounded-lg bg-violet px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-light hover:text-ink disabled:opacity-50"
+                        className="rounded bg-evidence px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-evidence-soft disabled:opacity-50"
                       >
                         Approve run
                       </button>
@@ -312,7 +327,7 @@ export function CodexPanel({
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-mint/30 bg-mint/10 px-3 py-1.5 text-xs font-medium text-mint transition hover:bg-mint/15"
                     >
                       Pull request #{run.pullRequestNumber}
-                      <ArrowSquareOutIcon size={13} />
+                      <ArrowSquareOutIcon size={13} aria-hidden="true" />
                     </a>
                   )}
                 </div>
@@ -322,6 +337,12 @@ export function CodexPanel({
               </article>
             ))}
           </div>
+        )}
+        {runs.length === 0 && (
+          <p className="mt-3 rounded-lg border border-dashed border-line px-4 py-3 text-xs leading-5 text-muted">
+            No Codex proposals yet. Create one when the evidence route is ready;
+            Morphic will require your approval before execution begins.
+          </p>
         )}
       </div>
     </section>

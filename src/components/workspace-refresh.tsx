@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback } from "react";
+
+import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 export function WorkspaceRefresh({
   workspaceId,
@@ -12,11 +14,11 @@ export function WorkspaceRefresh({
 }) {
   const router = useRouter();
 
-  useEffect(() => {
-    if (!active) return;
-    const timer = window.setInterval(async () => {
+  const refreshWhenComplete = useCallback(
+    async (signal: AbortSignal) => {
       const response = await fetch(`/api/workspaces/${workspaceId}`, {
         cache: "no-store",
+        signal,
       });
       if (!response.ok) return;
       const payload = (await response.json()) as {
@@ -25,9 +27,10 @@ export function WorkspaceRefresh({
       if (payload.data?.workspace?.status !== "generating") {
         router.refresh();
       }
-    }, 2_500);
-    return () => window.clearInterval(timer);
-  }, [active, router, workspaceId]);
+    },
+    [router, workspaceId],
+  );
+  useVisiblePolling(refreshWhenComplete, 2_500, active);
 
   return null;
 }

@@ -87,7 +87,7 @@ export function WorkspaceActions({
           type="button"
           disabled={busy || pending !== null}
           onClick={archive}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs text-muted-light transition hover:bg-white/5 hover:text-paper disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-xs text-muted-light transition hover:border-evidence/40 hover:bg-evidence/10 hover:text-evidence disabled:cursor-not-allowed disabled:opacity-40"
           title="Archive workspace"
         >
           {pending === "archive" ? (
@@ -102,7 +102,7 @@ export function WorkspaceActions({
         type="button"
         disabled={busy || pending !== null}
         onClick={remove}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-danger/25 px-2.5 text-xs text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-danger/25 px-3 text-xs text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-40"
         title="Delete workspace"
       >
         {pending === "delete" ? (
@@ -158,7 +158,7 @@ export function RetryGenerationButton({
       type="button"
       disabled={pending}
       onClick={retry}
-      className="inline-flex items-center gap-2 rounded-lg bg-violet px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-light hover:text-ink disabled:opacity-50"
+      className="inline-flex min-h-11 items-center gap-2 rounded bg-evidence px-6 text-sm font-semibold uppercase tracking-[0.05em] text-ink transition hover:bg-evidence-soft disabled:opacity-50"
     >
       {pending ? (
         <CircleNotchIcon size={15} className="animate-spin" />

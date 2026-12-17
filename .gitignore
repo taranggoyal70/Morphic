@@ -42,7 +42,12 @@ yarn-error.log*
 next-env.d.ts
 
 # local workflow runtime and captures
+.clerk/
 .workflow/
 artifacts/
 .env*.local
 /tmp/
+/.swc
+
+# clerk configuration (can include secrets)
+/.clerk/

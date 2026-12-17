@@ -23,14 +23,17 @@ export default async function WorkspacesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-[1050px] px-5 py-10 sm:px-8 lg:px-12 lg:py-16">
+    <main
+      id="main-content"
+      className="mx-auto max-w-[1050px] px-5 py-10 sm:px-8 lg:px-12 lg:py-16"
+    >
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <div className="mb-4 flex items-center gap-2 text-xs font-medium text-violet-light">
+          <div className="mb-4 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-evidence">
             <SparkleIcon size={15} weight="fill" />
             New evidence workspace
           </div>
-          <h1 className="text-3xl font-semibold tracking-[-0.04em] text-paper sm:text-4xl">
+          <h1 className="font-display text-4xl font-semibold tracking-[-0.05em] text-paper sm:text-5xl">
             Begin with the failure.
           </h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted-light">
@@ -72,7 +75,7 @@ export default async function WorkspacesPage() {
             ) : (
               <Link
                 href={"/settings/connect-github" as Route}
-                className="inline-flex h-10 items-center rounded-lg bg-violet px-4 text-sm font-semibold text-white transition hover:bg-violet-light hover:text-ink"
+                className="inline-flex h-11 items-center rounded bg-evidence px-6 text-sm font-semibold uppercase tracking-[0.05em] text-ink transition hover:bg-evidence-soft"
               >
                 Open account connections
               </Link>

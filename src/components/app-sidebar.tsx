@@ -32,20 +32,20 @@ export function AppSidebar({
   );
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-[238px] flex-col border-r border-line bg-[#090b10] lg:flex">
-      <div className="flex h-16 items-center px-5">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-[264px] flex-col border-r border-line-strong bg-surface lg:flex">
+      <div className="flex h-[72px] items-center border-b border-line px-5">
         <Brand />
       </div>
 
       <div className="px-3 pb-2 pt-5">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            Objectives
+            Outcome routes
           </span>
           <Link
             href="/workspaces"
             aria-label="Create objective"
-            className="rounded-md p-1 text-muted transition hover:bg-white/5 hover:text-paper"
+            className="inline-flex size-10 items-center justify-center rounded-lg text-muted-light transition hover:bg-evidence/10 hover:text-evidence"
           >
             <PlusIcon size={15} />
           </Link>
@@ -56,15 +56,15 @@ export function AppSidebar({
               key={workspace.id}
               href={`/workspaces/${workspace.id}`}
               className={cn(
-                "group flex gap-2.5 rounded-lg px-2.5 py-2.5 text-sm transition",
+                "group flex min-h-14 gap-3 rounded-xl border px-3 py-3 text-sm transition",
                 activeWorkspaceId === workspace.id
-                  ? "bg-violet/10 text-paper ring-1 ring-inset ring-violet/20"
-                  : "text-muted-light hover:bg-white/[0.035] hover:text-paper",
+                  ? "border-evidence/30 bg-evidence/10 text-paper"
+                  : "border-transparent text-muted-light hover:border-line hover:bg-surface-hover hover:text-paper",
               )}
             >
               <span
                 className={cn(
-                  "mt-1 size-2 shrink-0 rounded-full border",
+                  "mt-1 size-2.5 shrink-0 rounded-sm border",
                   workspace.status === "active" && "border-violet bg-violet/30",
                   workspace.status === "generating" &&
                     "animate-pulse border-amber bg-amber/30",
@@ -84,8 +84,8 @@ export function AppSidebar({
           ))}
           {workspaces.length === 0 && (
             <p className="px-2.5 py-3 text-xs leading-5 text-muted">
-              Your objectives will appear here after you create the first
-              workspace.
+              Create an objective to pin its repository evidence and next
+              decision here.
             </p>
           )}
         </nav>
@@ -94,14 +94,14 @@ export function AppSidebar({
       <div className="mt-auto border-t border-line p-3">
         <Link
           href="/workspaces"
-          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-light transition hover:bg-white/5 hover:text-paper"
+          className="flex min-h-10 items-center gap-2.5 rounded px-3 text-sm text-muted-light transition hover:bg-surface-hover hover:text-paper"
         >
           <SparkleIcon size={17} />
           New objective
         </Link>
         <Link
           href="/settings/integrations"
-          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-light transition hover:bg-white/5 hover:text-paper"
+          className="flex min-h-10 items-center gap-2.5 rounded px-3 text-sm text-muted-light transition hover:bg-surface-hover hover:text-paper"
         >
           <GitBranchIcon size={17} />
           Integrations

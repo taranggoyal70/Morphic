@@ -5,9 +5,9 @@ import { didWorkingTreeChange } from "@/lib/working-tree";
 describe("didWorkingTreeChange", () => {
   it("does not mark read-only commands as a change", () => {
     expect(didWorkingTreeChange("", "")).toBe(false);
-    expect(didWorkingTreeChange(" M src/app/page.tsx", " M src/app/page.tsx")).toBe(
-      false,
-    );
+    expect(
+      didWorkingTreeChange(" M src/app/page.tsx", " M src/app/page.tsx"),
+    ).toBe(false);
   });
 
   it("detects newly modified, deleted, and untracked paths", () => {

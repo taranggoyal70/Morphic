@@ -34,12 +34,15 @@ export default async function IntegrationsPage({
   const repositories = githubConnected ? await listRepositories(user.id) : [];
 
   return (
-    <main className="mx-auto max-w-[920px] px-5 py-10 sm:px-8 lg:px-12 lg:py-16">
-      <div className="flex items-center gap-2 text-xs font-medium text-violet-light">
+    <main
+      id="main-content"
+      className="mx-auto max-w-[920px] px-5 py-10 sm:px-8 lg:px-12 lg:py-16"
+    >
+      <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-evidence">
         <SparkleIcon size={15} weight="fill" />
-        Product connections
+        Evidence connections
       </div>
-      <h1 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-paper">
+      <h1 className="font-display mt-4 text-4xl font-semibold tracking-[-0.05em] text-paper">
         Integrations
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-light">
@@ -47,10 +50,10 @@ export default async function IntegrationsPage({
         never stores provider tokens in browser storage.
       </p>
 
-      <section className="mt-9 rounded-xl border border-line-strong bg-surface px-5 py-5">
+      <section className="mt-9 rounded-2xl border border-line-strong bg-surface-raised px-5 py-5 shadow-[0_2px_8px_rgba(26,26,26,.08)]">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-ink">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-evidence/30 bg-evidence/10 text-evidence">
               <GithubLogoIcon size={21} weight="fill" />
             </span>
             <div>
@@ -82,7 +85,7 @@ export default async function IntegrationsPage({
               <>
                 <Link
                   href={"/user-profile" as Route}
-                  className="inline-flex items-center rounded-lg border border-line-strong px-3.5 py-2 text-sm font-medium text-muted-light transition hover:bg-white/5 hover:text-paper"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-line-strong px-3.5 text-sm font-medium text-muted-light transition hover:border-evidence/40 hover:bg-evidence/10 hover:text-evidence"
                 >
                   Manage account
                 </Link>
