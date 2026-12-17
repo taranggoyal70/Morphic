@@ -13,7 +13,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { IncidentEvidence } from "@/lib/domain/incident";
+import type {
+  DesignPartnerEngineeringTeamSize,
+  DesignPartnerPilotReadiness,
+  DesignPartnerStack,
+} from "@/lib/domain/design-partner";
 import type { WorkspacePlan } from "@/lib/domain/workspace";
+import type { VerificationResult } from "@/lib/domain/verification";
 
 export const workspaceStatus = pgEnum("workspace_status", [
   "generating",
@@ -42,6 +49,14 @@ export const approvalStatus = pgEnum("approval_status", [
   "rejected",
   "expired",
 ]);
+export const designPartnerStatus = pgEnum("design_partner_status", [
+  "submitted",
+  "interview_scheduled",
+  "artifact_received",
+  "pilot_proposed",
+  "pilot_active",
+  "closed",
+]);
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -55,6 +70,47 @@ export const users = pgTable("users", {
     .defaultNow()
     .notNull(),
 });
+
+export const designPartnerApplications = pgTable(
+  "design_partner_applications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: designPartnerStatus("status").default("submitted").notNull(),
+    companyName: text("company_name").notNull(),
+    role: text("role").notNull(),
+    engineeringTeamSize: text("engineering_team_size")
+      .$type<DesignPartnerEngineeringTeamSize>()
+      .notNull(),
+    productionAgentConfirmed: boolean("production_agent_confirmed").notNull(),
+    githubConfirmed: boolean("github_confirmed").notNull(),
+    incidentOccurredAt: timestamp("incident_occurred_at", {
+      withTimezone: true,
+    }).notNull(),
+    incidentSummary: text("incident_summary").notNull(),
+    currentStack: jsonb("current_stack")
+      .$type<DesignPartnerStack[]>()
+      .notNull(),
+    currentProofProcess: text("current_proof_process").notNull(),
+    artifactWilling: boolean("artifact_willing").notNull(),
+    pilotReadiness: text("pilot_readiness")
+      .$type<DesignPartnerPilotReadiness>()
+      .notNull(),
+    redactionConfirmed: boolean("redaction_confirmed").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("design_partner_applications_user_uidx").on(table.userId),
+    index("design_partner_applications_status_idx").on(table.status),
+  ],
+);
 
 export const repositories = pgTable(
   "repositories",
@@ -156,6 +212,7 @@ export const workspaces = pgTable(
     objective: text("objective").notNull(),
     targetDate: timestamp("target_date", { withTimezone: true }),
     constraints: jsonb("constraints").$type<string[]>().default([]).notNull(),
+    incident: jsonb("incident").$type<IncidentEvidence | null>(),
     status: workspaceStatus("status").default("generating").notNull(),
     currentVersion: integer("current_version").default(0).notNull(),
     generationRunId: text("generation_run_id"),
@@ -237,6 +294,14 @@ export const codexRuns = pgTable(
     workspaceId: uuid("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
+    workspaceVersionId: uuid("workspace_version_id").references(
+      () => workspaceVersions.id,
+      { onDelete: "restrict" },
+    ),
+    repositorySnapshotId: uuid("repository_snapshot_id").references(
+      () => githubSnapshots.id,
+      { onDelete: "restrict" },
+    ),
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -250,6 +315,7 @@ export const codexRuns = pgTable(
     commitSha: text("commit_sha"),
     pullRequestNumber: integer("pull_request_number"),
     pullRequestUrl: text("pull_request_url"),
+    verification: jsonb("verification").$type<VerificationResult>(),
     resultSummary: text("result_summary"),
     usage: jsonb("usage").$type<{
       inputTokens: number;
@@ -266,6 +332,8 @@ export const codexRuns = pgTable(
   },
   (table) => [
     index("codex_runs_workspace_idx").on(table.workspaceId),
+    index("codex_runs_workspace_version_idx").on(table.workspaceVersionId),
+    index("codex_runs_repository_snapshot_idx").on(table.repositorySnapshotId),
     index("codex_runs_user_idx").on(table.userId),
   ],
 );

@@ -24,8 +24,12 @@ export function toErrorResponse(error: unknown) {
       {
         error: {
           code: "invalid_request",
-          message: "The request contains invalid data.",
-          details: { fields: error.flatten().fieldErrors },
+          message: "Check the highlighted fields and try again.",
+          details: {
+            fields: error.issues
+              .map((issue) => issue.path.join("."))
+              .filter(Boolean),
+          },
         },
       },
       { status: 400, headers: responseHeaders },

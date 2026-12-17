@@ -58,6 +58,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.font-mono {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
 ::selection {
   background: #c9e0fc;
   color: #1a1a1a;
@@ -105,6 +109,10 @@ textarea:focus-visible,
 select:focus-visible {
   outline: 3px solid var(--violet);
   outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 ::-webkit-scrollbar {

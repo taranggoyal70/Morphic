@@ -4,16 +4,18 @@ import {
   ArrowSquareOutIcon,
   CheckCircleIcon,
   CircleNotchIcon,
-  CodeIcon,
   PlayIcon,
+  ShieldChevronIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { ApprovalEvidence } from "@/components/approval-evidence";
 import { CharacterCounter } from "@/components/character-counter";
 import { RunTimeline } from "@/components/run-timeline";
+import type { IncidentEvidence } from "@/lib/domain/incident";
 import { useVisiblePolling } from "@/hooks/use-visible-polling";
 
 type CodexRun = {
@@ -32,6 +34,10 @@ type CodexRun = {
   resultSummary: string | null;
   error: string | null;
   createdAt: Date;
+  approvalContext: {
+    snapshotSha: string;
+    workspaceVersion: number;
+  } | null;
 };
 
 const activeStatuses = new Set(["queued", "provisioning", "running"]);
@@ -39,10 +45,14 @@ const activeStatuses = new Set(["queued", "provisioning", "running"]);
 export function CodexPanel({
   workspaceId,
   workspaceReady,
+  repositoryFullName,
+  incident = null,
   runs,
 }: {
   workspaceId: string;
   workspaceReady: boolean;
+  repositoryFullName: string;
+  incident?: IncidentEvidence | null;
   runs: CodexRun[];
 }) {
   const router = useRouter();
@@ -77,7 +87,7 @@ export function CodexPanel({
       }
       form.reset();
       setInstruction("");
-      toast.success("Codex proposal created. Review it before approval.");
+      toast.success("Agent proposal created. Review it before approval.");
       router.refresh();
     } catch (error) {
       toast.error(
@@ -137,7 +147,7 @@ export function CodexPanel({
       }
       toast.success(
         decision === "approve"
-          ? "Approved. Codex is starting in an isolated sandbox."
+          ? "Approved. Isolated execution started."
           : "Proposal rejected.",
       );
       router.refresh();
@@ -156,15 +166,15 @@ export function CodexPanel({
     <section className="border-t border-line bg-surface">
       <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2">
-          <CodeIcon
+          <ShieldChevronIcon
             size={18}
             weight="duotone"
             className="text-violet-light"
             aria-hidden="true"
           />
-          <h2 className="text-sm font-semibold text-paper">Codex proposals</h2>
+          <h2 className="text-sm font-semibold text-paper">Change control</h2>
           <span className="rounded bg-surface-hover px-1.5 py-0.5 font-mono text-[9px] uppercase text-muted">
-            Approval required
+            Snapshot-bound
           </span>
         </div>
 
@@ -181,14 +191,14 @@ export function CodexPanel({
               minLength={8}
               maxLength={4_000}
               disabled={!workspaceReady || pending}
-              placeholder="Propose a scoped Codex task from this objective…"
+              placeholder="Propose a scoped agent task from this objective…"
               className="h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-paper placeholder:text-muted"
             />
             <div className="mt-1 text-right">
               <CharacterCounter
                 current={instruction.length}
                 maximum={4_000}
-                label="Codex instruction"
+                label="Agent instruction"
               />
             </div>
           </div>
@@ -202,6 +212,18 @@ export function CodexPanel({
           </button>
         </form>
 
+        {runs.length === 0 && (
+          <div className="mt-3 rounded-xl border border-dashed border-line-strong px-4 py-4">
+            <p className="text-xs font-medium text-paper">
+              No change proposals yet
+            </p>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
+              Propose one bounded change from the critical path. You will review
+              its snapshot and Workspace Version before anything runs.
+            </p>
+          </div>
+        )}
+
         {runs.length > 0 && (
           <div className="mt-3 divide-y divide-line rounded-xl border border-line">
             {runs.map((run) => (
@@ -211,24 +233,24 @@ export function CodexPanel({
                     <div className="flex items-center gap-2">
                       {activeStatuses.has(run.status) ? (
                         <CircleNotchIcon
+                          aria-hidden="true"
                           size={14}
                           className="animate-spin text-violet-light"
-                          aria-hidden="true"
                         />
                       ) : run.status === "completed" ? (
                         <CheckCircleIcon
+                          aria-hidden="true"
                           size={14}
                           weight="fill"
                           className="text-mint"
-                          aria-hidden="true"
                         />
                       ) : run.status === "failed" ||
                         run.status === "cancelled" ? (
                         <XCircleIcon
+                          aria-hidden="true"
                           size={14}
                           weight="fill"
                           className="text-danger"
-                          aria-hidden="true"
                         />
                       ) : (
                         <span
@@ -242,7 +264,7 @@ export function CodexPanel({
                     </div>
                     <p
                       aria-live="polite"
-                      aria-label={`Codex run status: ${run.status.replaceAll("_", " ")}`}
+                      aria-label={`Run status: ${run.status.replaceAll("_", " ")}`}
                       className="mt-1 pl-[22px] font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
                     >
                       {run.status.replaceAll("_", " ")}
@@ -252,6 +274,17 @@ export function CodexPanel({
                         {run.resultSummary ?? run.error}
                       </p>
                     )}
+                    {run.status === "awaiting_approval" &&
+                      run.approvalContext && (
+                        <ApprovalEvidence
+                          repositoryFullName={repositoryFullName}
+                          snapshotSha={run.approvalContext.snapshotSha}
+                          workspaceVersion={
+                            run.approvalContext.workspaceVersion
+                          }
+                          incident={incident}
+                        />
+                      )}
                   </div>
 
                   {run.status === "awaiting_approval" && (

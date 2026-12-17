@@ -67,6 +67,18 @@ function asText(value: unknown): string | null {
 function describeEvent(event: RunEvent): Described | null {
   const payload = event.payload;
 
+  if (event.eventType === "execution.context.bound") {
+    const version = payload.workspaceVersion;
+    const sha = asText(payload.repositoryHeadSha)?.slice(0, 7);
+    const branch = asText(payload.repositoryBranch);
+    return {
+      icon: GitBranchIcon,
+      label: `Bound Workspace ${typeof version === "number" ? `v${version}` : "Version"} to snapshot ${sha ?? "unknown"}`,
+      detail: branch ? `reviewed branch ${branch}` : null,
+      tone: "info",
+    };
+  }
+
   if (event.eventType === "run.started") {
     const branch = asText(payload.branchName) ?? "work branch";
     const base = asText(payload.baseSha)?.slice(0, 7);
@@ -87,6 +99,27 @@ function describeEvent(event: RunEvent): Described | null {
       detail: null,
       tone: "success",
       href: url ?? undefined,
+    };
+  }
+
+  if (event.eventType === "verification.completed") {
+    const passed = payload.status === "passed";
+    const commands = Array.isArray(payload.commands)
+      ? payload.commands
+          .map(asRecord)
+          .filter((command): command is Record<string, unknown> =>
+            Boolean(command),
+          )
+          .map((command) => {
+            const name = asText(command.command) ?? "verification command";
+            return `${name} · ${command.exitCode === 0 ? "passed" : "failed"}`;
+          })
+      : [];
+    return {
+      icon: passed ? CheckCircleIcon : WarningIcon,
+      label: `Independent verification ${passed ? "passed" : "failed"}`,
+      detail: commands.join("\n") || null,
+      tone: passed ? "success" : "error",
     };
   }
 
@@ -201,18 +234,24 @@ export function RunTimeline({
 }) {
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<RunDetail | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const logRef = useRef<HTMLDivElement | null>(null);
   const isActive = ACTIVE_STATUSES.has(runStatus);
-  const loading = open && !detail;
+  const loading = open && !detail && !loadError;
+  const panelId = `run-${runId}-activity`;
 
   const load = useCallback(async () => {
+    setLoadError(false);
     try {
       const response = await fetch(`/api/codex-runs/${runId}`);
-      if (!response.ok) return;
+      if (!response.ok) {
+        setLoadError(true);
+        return;
+      }
       const payload = (await response.json()) as { data: RunDetail };
       setDetail(payload.data);
     } catch {
-      // Non-critical: the panel keeps its last known state.
+      setLoadError(true);
     }
   }, [runId]);
 
@@ -245,6 +284,8 @@ export function RunTimeline({
     <div className="mt-2 pl-[22px]">
       <button
         type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted transition hover:text-paper"
       >
@@ -254,7 +295,10 @@ export function RunTimeline({
       </button>
 
       {open && (
-        <div className="mt-2 overflow-hidden rounded-lg border border-line bg-surface-hover">
+        <div
+          id={panelId}
+          className="mt-2 overflow-hidden rounded-lg border border-line bg-surface-hover"
+        >
           {usage && (usage.inputTokens > 0 || usage.outputTokens > 0) && (
             <div className="flex flex-wrap gap-x-3 gap-y-1 border-b border-line px-3 py-2 font-mono text-[10px] text-muted">
               <span>{usage.inputTokens.toLocaleString()} in</span>
@@ -267,9 +311,26 @@ export function RunTimeline({
 
           <div ref={logRef} className="max-h-80 overflow-y-auto px-3 py-2.5">
             {loading && (
-              <p className="flex items-center gap-2 py-2 text-xs text-muted">
-                <CircleNotchIcon size={13} className="animate-spin" />
+              <p
+                role="status"
+                className="flex items-center gap-2 py-2 text-xs text-muted"
+              >
+                <CircleNotchIcon
+                  aria-hidden="true"
+                  size={13}
+                  className="animate-spin"
+                />
                 Loading activity…
+              </p>
+            )}
+
+            {loadError && (
+              <p
+                role="alert"
+                className="flex items-center gap-2 py-2 text-xs text-amber"
+              >
+                <WarningIcon aria-hidden="true" size={13} weight="fill" />
+                Activity unavailable. Close and reopen this panel to retry.
               </p>
             )}
 
@@ -339,22 +400,19 @@ export function RunTimeline({
               </p>
             )}
 
-            {!isActive &&
-              runStatus === "failed" &&
-              detail &&
-              rows.length > 0 && (
-                <div className="mt-2">
-                  <p className="flex items-center gap-1.5 text-[11px] text-danger">
-                    <WarningIcon size={12} weight="fill" />
-                    Run failed before completion.
-                  </p>
-                  {detail.run.error && (
-                    <pre className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap rounded border border-danger/30 bg-danger/5 px-2 py-1 font-mono text-[10px] leading-4 text-danger">
-                      {detail.run.error}
-                    </pre>
-                  )}
-                </div>
-              )}
+            {!isActive && runStatus === "failed" && detail?.run.error && (
+              <div className="mt-2">
+                <p className="flex items-center gap-1.5 text-[11px] text-danger">
+                  <WarningIcon size={12} weight="fill" />
+                  {detail.run.error.startsWith("Publication was blocked")
+                    ? "Publication blocked"
+                    : "Run failed before completion"}
+                </p>
+                <pre className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap rounded border border-danger/30 bg-danger/5 px-2 py-1 font-mono text-[10px] leading-4 text-danger">
+                  {detail.run.error}
+                </pre>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -9,7 +9,7 @@ import { getGitHubAccessToken, requireMorphicUser } from "@/lib/auth";
 import { listRepositories } from "@/lib/github";
 
 export const metadata: Metadata = {
-  title: "New objective",
+  title: "New incident-driven workspace",
 };
 
 export default async function WorkspacesPage() {
@@ -31,15 +31,16 @@ export default async function WorkspacesPage() {
         <div>
           <div className="mb-4 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-evidence">
             <SparkleIcon size={15} weight="fill" />
-            New outcome route
+            New evidence workspace
           </div>
           <h1 className="font-display text-4xl font-semibold tracking-[-0.05em] text-paper sm:text-5xl">
-            Name the outcome. Attach the evidence.
+            Begin with the failure.
           </h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted-light">
-            Choose a repository and define a result someone can verify. Morphic
-            will map the facts, blockers, and approvals that connect today to
-            that result.
+            Bring a redacted production incident. Morphic binds its expected
+            behavior to live GitHub evidence, independent verification, and a
+            human-approved draft pull request. General objectives remain
+            available when there is no incident.
           </p>
         </div>
         {githubConnected ? (

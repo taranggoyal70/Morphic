@@ -13,16 +13,22 @@ export function SiteHeader() {
         <div className="flex items-center gap-5">
           <Brand />
           <span className="hidden border-l border-line pl-5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted md:block">
-            Reviewable software delivery
+            Incident-to-regression release control
           </span>
         </div>
         <div className="flex items-center gap-1 sm:gap-3">
-          <a
-            href="#how-it-works"
+          <Link
+            href={"/design-partners" as Route}
             className="hidden min-h-10 items-center rounded px-3 text-sm text-muted-light transition hover:bg-surface hover:text-paper sm:inline-flex"
           >
-            How it works
-          </a>
+            Paid pilot
+          </Link>
+          <Link
+            href={"/demo" as Route}
+            className="hidden min-h-10 items-center rounded px-3 text-sm text-muted-light transition hover:bg-surface hover:text-paper md:inline-flex"
+          >
+            View demo
+          </Link>
           <Link
             href={"/sign-in" as Route}
             className="inline-flex min-h-10 items-center rounded px-3 text-sm text-muted-light transition hover:bg-surface hover:text-paper"

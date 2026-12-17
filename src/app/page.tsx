@@ -9,9 +9,9 @@ import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
 
 export const metadata: Metadata = {
-  title: "Morphic — Repository evidence to reviewable pull request",
+  title: "Morphic — Evidence-bound AI incident fixes",
   description:
-    "Turn a software objective into an adaptive workspace grounded in live GitHub evidence, explicit decisions, and approved Codex execution.",
+    "Bind a production AI incident, reviewed source, repository regression, and human approval into one drift-resistant release record.",
 };
 
 export default async function HomePage() {

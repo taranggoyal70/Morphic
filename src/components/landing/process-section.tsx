@@ -7,15 +7,15 @@ export function ProcessSection() {
         <div className="flex flex-col justify-between gap-8 border-b border-line-strong pb-10 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-evidence">
-              Control rules
+              One durable path
             </p>
             <h2 className="font-display mt-5 max-w-4xl text-5xl font-semibold leading-[0.92] tracking-[-0.055em] text-paper sm:text-7xl">
-              Nothing important happens off-route.
+              From incident to reviewed PR.
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-6 text-muted-light">
-            The workspace may adapt. The evidence record, approval gate, and
-            delivery trail do not.
+            The workspace may adapt. The incident record, reviewed source,
+            regression evidence, and approval gate do not.
           </p>
         </div>
 
@@ -41,8 +41,8 @@ export function ProcessSection() {
                 {principle.body}
               </p>
               <p className="mt-12 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                {index === 0 && "Input / GitHub snapshot"}
-                {index === 1 && "Gate / explicit decision"}
+                {index === 0 && "Input / incident + snapshot"}
+                {index === 1 && "Proof / linked regression"}
                 {index === 2 && "Output / draft pull request"}
               </p>
             </li>

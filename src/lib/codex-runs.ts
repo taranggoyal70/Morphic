@@ -1,25 +1,42 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import {
   approvals,
   codexRunEvents,
   codexRuns,
+  githubSnapshots,
   repositories,
   workspaces,
+  workspaceVersions,
 } from "@/db/schema";
+import {
+  repositoryCommitShaSchema,
+  type ExecutionContext,
+} from "@/lib/domain/execution-context";
 import { AppError } from "@/lib/errors";
+import { selectRepositoryScope } from "@/lib/repository-scope";
 
 export async function createCodexRun(input: {
   userId: string;
   workspaceId: string;
   instruction: string;
 }) {
-  const [workspace] = await getDb()
-    .select()
+  const [result] = await getDb()
+    .select({
+      workspace: workspaces,
+      workspaceVersion: workspaceVersions,
+    })
     .from(workspaces)
+    .leftJoin(
+      workspaceVersions,
+      and(
+        eq(workspaceVersions.workspaceId, workspaces.id),
+        eq(workspaceVersions.version, workspaces.currentVersion),
+      ),
+    )
     .where(
       and(
         eq(workspaces.id, input.workspaceId),
@@ -27,9 +44,10 @@ export async function createCodexRun(input: {
       ),
     )
     .limit(1);
-  if (!workspace) {
+  if (!result) {
     throw new AppError("Workspace not found.", 404, "workspace_not_found");
   }
+  const { workspace, workspaceVersion } = result;
   if (workspace.status !== "active") {
     throw new AppError(
       "The workspace must finish generating before Codex can run.",
@@ -37,11 +55,20 @@ export async function createCodexRun(input: {
       "workspace_not_ready",
     );
   }
+  if (!workspaceVersion) {
+    throw new AppError(
+      "The workspace has no accepted version to execute.",
+      409,
+      "workspace_version_missing",
+    );
+  }
 
   const [run] = await getDb()
     .insert(codexRuns)
     .values({
       workspaceId: workspace.id,
+      workspaceVersionId: workspaceVersion.id,
+      repositorySnapshotId: workspaceVersion.snapshotId,
       userId: input.userId,
       instruction: input.instruction,
     })
@@ -58,12 +85,22 @@ export async function getCodexRunForUser(userId: string, runId: string) {
     .select({
       run: codexRuns,
       workspace: workspaces,
+      workspaceVersion: workspaceVersions,
+      repositorySnapshot: githubSnapshots,
       repository: repositories,
       approval: approvals,
     })
     .from(codexRuns)
     .innerJoin(workspaces, eq(codexRuns.workspaceId, workspaces.id))
     .innerJoin(repositories, eq(workspaces.repositoryId, repositories.id))
+    .leftJoin(
+      workspaceVersions,
+      eq(workspaceVersions.id, codexRuns.workspaceVersionId),
+    )
+    .leftJoin(
+      githubSnapshots,
+      eq(githubSnapshots.id, codexRuns.repositorySnapshotId),
+    )
     .leftJoin(approvals, eq(codexRuns.id, approvals.runId))
     .where(and(eq(codexRuns.id, runId), eq(codexRuns.userId, userId)))
     .limit(1);
@@ -74,10 +111,76 @@ export async function getCodexRunForUser(userId: string, runId: string) {
   return result;
 }
 
+export async function getCodexExecutionContextForUser(
+  userId: string,
+  runId: string,
+): Promise<ExecutionContext> {
+  const result = await getCodexRunForUser(userId, runId);
+  if (!result.workspaceVersion || !result.repositorySnapshot) {
+    throw new AppError(
+      "This run is missing an accepted Workspace Version or Repository Snapshot.",
+      409,
+      "execution_context_missing",
+    );
+  }
+
+  const parsedSha = repositoryCommitShaSchema.safeParse(
+    result.repositorySnapshot.headSha,
+  );
+  if (!parsedSha.success) {
+    throw new AppError(
+      "The accepted Repository Snapshot does not contain a valid commit SHA.",
+      409,
+      "invalid_repository_snapshot",
+    );
+  }
+  const repositoryPaths = result.repositorySnapshot.tree
+    .filter((entry) => entry.type === "blob")
+    .map((entry) => entry.path);
+  const repositoryScope = selectRepositoryScope({
+    instruction: result.run.instruction,
+    objective: result.workspace.objective,
+    repositoryImpactPaths: result.workspaceVersion.plan.repositoryImpact.map(
+      (item) => item.path,
+    ),
+    snapshotPaths: repositoryPaths,
+  });
+
+  return {
+    runId: result.run.id,
+    workspaceId: result.workspace.id,
+    workspaceVersionId: result.workspaceVersion.id,
+    workspaceVersion: result.workspaceVersion.version,
+    repositorySnapshotId: result.repositorySnapshot.id,
+    repositoryFullName: result.repository.fullName,
+    repositoryBranch: result.repositorySnapshot.branch,
+    repositoryHeadSha: parsedSha.data,
+    objective: result.workspace.objective,
+    targetDate: result.workspace.targetDate?.toISOString() ?? null,
+    constraints: result.workspace.constraints,
+    incident: result.workspace.incident,
+    instruction: result.run.instruction,
+    plan: result.workspaceVersion.plan,
+    repositoryScope,
+  };
+}
+
 export async function listCodexRuns(userId: string, workspaceId: string) {
   return getDb()
-    .select()
+    .select({
+      ...getTableColumns(codexRuns),
+      workspaceVersion: workspaceVersions.version,
+      snapshotSha: githubSnapshots.headSha,
+    })
     .from(codexRuns)
+    .leftJoin(
+      workspaceVersions,
+      eq(workspaceVersions.id, codexRuns.workspaceVersionId),
+    )
+    .leftJoin(
+      githubSnapshots,
+      eq(githubSnapshots.id, codexRuns.repositorySnapshotId),
+    )
     .where(
       and(eq(codexRuns.userId, userId), eq(codexRuns.workspaceId, workspaceId)),
     )

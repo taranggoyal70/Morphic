@@ -4,23 +4,23 @@ import { z } from "zod";
 import { AppError, toErrorResponse } from "@/lib/errors";
 
 describe("toErrorResponse", () => {
-  it("returns a client error for invalid request data", async () => {
-    const failure = z
-      .object({ name: z.string().min(3) })
-      .safeParse({ name: "x" });
+  it("returns an actionable client error for invalid application input", async () => {
+    const result = z.object({ companyName: z.string().min(2) }).safeParse({
+      companyName: "",
+    });
+    if (result.success) throw new Error("Expected invalid test input.");
 
-    expect(failure.success).toBe(false);
-    if (failure.success) return;
-
-    const response = toErrorResponse(failure.error);
+    const response = toErrorResponse(result.error);
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
+    expect(await response.json()).toMatchObject({
       error: {
         code: "invalid_request",
-        message: "The request contains invalid data.",
+        message: "Check the highlighted fields and try again.",
+        details: { fields: ["companyName"] },
       },
     });
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("prevents error payloads from being cached", () => {

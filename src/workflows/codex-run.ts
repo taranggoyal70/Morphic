@@ -4,6 +4,7 @@ import { FatalError } from "workflow";
 
 import {
   appendCodexEvents,
+  getCodexExecutionContextForUser,
   getCodexRunForUser,
   updateCodexRun,
 } from "@/lib/codex-runs";
@@ -13,10 +14,28 @@ import {
   SYSTEM_PROMPT,
 } from "@/lib/coding-agent";
 import { getGitHubAccessToken } from "@/lib/auth";
+import {
+  assertReviewedCommit,
+  type ExecutionContext,
+} from "@/lib/domain/execution-context";
 import { getServerEnv } from "@/lib/env";
 import { errorMessage } from "@/lib/error-message";
-import { fetchLocusSlice, type LocusSlice } from "@/lib/locus";
-import { buildAgentPullRequest } from "@/lib/pull-request";
+import { buildExecutionContextPrompt } from "@/lib/execution-prompt";
+import {
+  assertBaseStillReviewed,
+  assertPublishablePaths,
+  buildPullRequestDraft,
+} from "@/lib/publication-policy";
+import { pushWithEphemeralCredentials } from "@/lib/publication-remote";
+import {
+  assertVerificationPassed,
+  createIncidentTestCommand,
+  createVerificationPlan,
+  findIncidentRegressionTestPaths,
+  isRepositoryTestPath,
+  provesIncidentTestExecution,
+} from "@/lib/verification-plan";
+import type { VerificationResult } from "@/lib/domain/verification";
 
 const GITHUB_MODELS_BASE_URL = "https://models.github.ai/inference";
 const MAX_AGENT_TURNS = 14;
@@ -29,6 +48,19 @@ const MAX_PROMPT_CHARS = 24_000;
 const STALE_TOOL_OUTPUT_CHARS = 400;
 const RECENT_TOOL_OUTPUT_CHARS = 2_000;
 type ChatMessage = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+
+function redactSensitiveText(value: string) {
+  return value
+    .replace(
+      /https:\/\/x-access-token:[^@\s]+@/gi,
+      "https://x-access-token:[REDACTED]@",
+    )
+    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_API_KEY]")
+    .replace(
+      /\b(?:github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]+)\b/g,
+      "[REDACTED_GITHUB_TOKEN]",
+    );
+}
 
 // Tool-call arguments are re-sent every turn too — a write_file call carries
 // the entire file body in its arguments, so ignoring them undercounts badly.
@@ -137,6 +169,59 @@ function git(
   });
 }
 
+async function inspectChangedTestFiles(
+  sandbox: Awaited<ReturnType<typeof Sandbox.getOrCreate>>,
+  baseSha: string,
+) {
+  const changed = await git(sandbox, [
+    "diff",
+    "--name-only",
+    "--diff-filter=ACMR",
+    "-z",
+    baseSha,
+  ]);
+  if (changed.exitCode !== 0) {
+    throw new Error(
+      `Could not inspect changed files for behavioral verification: ${await changed.stderr()}`,
+    );
+  }
+  const untracked = await git(sandbox, [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "-z",
+  ]);
+  if (untracked.exitCode !== 0) {
+    throw new Error(
+      `Could not inspect untracked files for behavioral verification: ${await untracked.stderr()}`,
+    );
+  }
+  const paths = assertPublishablePaths(
+    [
+      ...(await changed.stdout()).split("\0"),
+      ...(await untracked.stdout()).split("\0"),
+    ]
+      .filter(Boolean)
+      .filter((path, index, all) => all.indexOf(path) === index),
+  );
+  const files: Array<{ path: string; content: string }> = [];
+  for (const path of paths.filter(isRepositoryTestPath)) {
+    const content = await sandbox.runCommand({
+      cmd: "head",
+      args: ["-c", "200000", "--", path],
+      cwd: REPO_CWD,
+      timeoutMs: 30_000,
+    });
+    if (content.exitCode !== 0) {
+      throw new Error(
+        `Could not inspect changed regression test ${path}: ${await content.stderr()}`,
+      );
+    }
+    files.push({ path, content: await content.stdout() });
+  }
+  return files;
+}
+
 function sandboxCredentials() {
   const env = getServerEnv();
   if (env.VERCEL_TOKEN && env.VERCEL_TEAM_ID && env.VERCEL_PROJECT_ID) {
@@ -152,21 +237,21 @@ function sandboxCredentials() {
 async function provisionSandboxStep(userId: string, runId: string) {
   "use step";
 
-  console.info("Provisioning Codex sandbox", { userId, runId });
-  const { run, repository } = await getCodexRunForUser(userId, runId);
+  console.info("Provisioning Morphic Agent sandbox", { userId, runId });
+  const context = await getCodexExecutionContextForUser(userId, runId);
   const githubToken = await getGitHubAccessToken(userId);
-  const sandboxName = `morphic-${run.id}`;
-  const branchName = `morphic/${run.id.slice(0, 8)}`;
+  const sandboxName = `morphic-${context.runId}`;
+  const branchName = `morphic/${context.runId.slice(0, 8)}`;
 
   const sandbox = await Sandbox.getOrCreate({
     ...sandboxCredentials(),
     name: sandboxName,
     source: {
       type: "git",
-      url: `https://github.com/${repository.fullName}.git`,
+      url: `https://github.com/${context.repositoryFullName}.git`,
       username: "x-access-token",
       password: githubToken,
-      revision: repository.defaultBranch,
+      revision: context.repositoryHeadSha,
       depth: 20,
     },
     runtime: "node24",
@@ -174,8 +259,8 @@ async function provisionSandboxStep(userId: string, runId: string) {
     timeout: 1_200_000,
     persistent: false,
     env: {
-      // Drive the Codex CLI through GitHub Models using the same OAuth token
-      // that powers workspace planning — no separate OpenAI credential needed.
+      // Drive the Morphic Agent model loop through GitHub Models using the
+      // same OAuth token that powers repository access.
       OPENAI_API_KEY: githubToken,
       OPENAI_BASE_URL: GITHUB_MODELS_BASE_URL,
     },
@@ -193,7 +278,13 @@ async function provisionSandboxStep(userId: string, runId: string) {
   });
 
   const base = await git(sandbox, ["rev-parse", "HEAD"]);
-  const baseSha = (await base.stdout()).trim();
+  if (base.exitCode !== 0) {
+    throw new Error(`Could not resolve sandbox HEAD: ${await base.stderr()}`);
+  }
+  const baseSha = assertReviewedCommit(
+    (await base.stdout()).trim(),
+    context.repositoryHeadSha,
+  );
   const checkout = await git(sandbox, ["checkout", "-b", branchName]);
   if (checkout.exitCode !== 0) {
     throw new Error(
@@ -213,11 +304,23 @@ async function provisionSandboxStep(userId: string, runId: string) {
   await appendCodexEvents(runId, [
     {
       sequence: 0,
+      eventType: "execution.context.bound",
+      payload: {
+        workspaceId: context.workspaceId,
+        workspaceVersionId: context.workspaceVersionId,
+        workspaceVersion: context.workspaceVersion,
+        repositorySnapshotId: context.repositorySnapshotId,
+        repositoryBranch: context.repositoryBranch,
+        repositoryHeadSha: context.repositoryHeadSha,
+      },
+    },
+    {
+      sequence: 1,
       eventType: "run.started",
       payload: {
         branchName,
         baseSha,
-        repository: repository.fullName,
+        repository: context.repositoryFullName,
       },
     },
   ]);
@@ -312,7 +415,7 @@ async function agentTurnStep(input: {
     eventType: string;
     payload: Record<string, unknown>;
   }> = [];
-  let sequence = input.turn * 100;
+  let sequence = (input.turn + 1) * 100;
   let done = false;
   let summary: string | null = null;
 
@@ -369,6 +472,8 @@ async function agentTurnStep(input: {
           command: args.command,
           path: args.path,
           text: result.output.slice(0, 600),
+          status: result.commandResult?.status,
+          exitCode: result.commandResult?.exitCode,
         },
       },
     });
@@ -401,7 +506,9 @@ async function openPullRequestStep(input: {
   sandboxName: string;
   branchName: string;
   baseSha: string;
+  workspaceVersion: number;
   summary: string | null;
+  verification: VerificationResult;
 }) {
   "use step";
 
@@ -429,15 +536,31 @@ async function openPullRequestStep(input: {
 
   const shaResult = await git(sandbox, ["rev-parse", "HEAD"]);
   const commitSha = (await shaResult.stdout()).trim();
+  const diffResult = await git(sandbox, [
+    "diff",
+    "--name-only",
+    `${input.baseSha}...${commitSha}`,
+  ]);
+  if (diffResult.exitCode !== 0) {
+    throw new Error(
+      `Could not inspect the final diff: ${await diffResult.stderr()}`,
+    );
+  }
+  const changedPaths = assertPublishablePaths(
+    (await diffResult.stdout())
+      .split("\n")
+      .map((path) => path.trim())
+      .filter(Boolean),
+  );
 
-  if (commitSha === input.baseSha) {
+  if (changedPaths.length === 0) {
     await updateCodexRun(input.runId, {
       status: "completed",
       resultSummary:
         input.summary ?? "The agent finished without changing any files.",
       completedAt: new Date(),
     });
-    return { changed: false };
+    return { changed: false, changedPaths: [] };
   }
 
   const { run, workspace, repository } = await getCodexRunForUser(
@@ -446,38 +569,55 @@ async function openPullRequestStep(input: {
   );
   const githubToken = await getGitHubAccessToken(input.userId);
 
-  // The clone embedded the token in its source config, but the `origin`
-  // remote URL does not carry credentials, so push would be anonymous.
-  // Point origin at an authenticated URL before pushing.
-  await git(sandbox, [
-    "remote",
-    "set-url",
-    "origin",
-    `https://x-access-token:${githubToken}@github.com/${repository.fullName}.git`,
-  ]);
-  const push = await git(
-    sandbox,
-    ["push", "--set-upstream", "origin", input.branchName],
-    120_000,
-  );
-  if (push.exitCode !== 0) {
-    throw new Error(`Git push failed: ${await push.stderr()}`);
-  }
+  await pushWithEphemeralCredentials({
+    repositoryFullName: repository.fullName,
+    githubToken,
+    branchName: input.branchName,
+    runGit: (args, timeoutMs) => git(sandbox, args, timeoutMs),
+  });
 
   const { Octokit } = await import("@octokit/rest");
   const github = new Octokit({ auth: githubToken, userAgent: "morphic/0.1.0" });
+  const baseBranch = await github.rest.repos.getBranch({
+    owner: repository.owner,
+    repo: repository.name,
+    branch: repository.defaultBranch,
+  });
+  assertBaseStillReviewed(input.baseSha, baseBranch.data.commit.sha);
   const pull = await github.rest.pulls.create(
-    buildAgentPullRequest({
+    buildPullRequestDraft({
       owner: repository.owner,
-      repository: repository.name,
-      branchName: input.branchName,
-      baseBranch: repository.defaultBranch,
+      repo: repository.name,
+      head: input.branchName,
+      base: repository.defaultBranch,
       objective: workspace.objective,
       instruction: run.instruction,
       runId: run.id,
       summary: input.summary,
+      reviewedSha: input.baseSha,
+      workspaceVersion: input.workspaceVersion,
+      incident: workspace.incident,
+      verification: input.verification,
     }),
   );
+  try {
+    assertBaseStillReviewed(input.baseSha, pull.data.base.sha);
+  } catch (error) {
+    await Promise.allSettled([
+      github.rest.pulls.update({
+        owner: repository.owner,
+        repo: repository.name,
+        pull_number: pull.data.number,
+        state: "closed",
+      }),
+      github.rest.git.deleteRef({
+        owner: repository.owner,
+        repo: repository.name,
+        ref: `heads/${input.branchName}`,
+      }),
+    ]);
+    throw error;
+  }
 
   await updateCodexRun(input.runId, {
     status: "completed",
@@ -501,33 +641,17 @@ async function openPullRequestStep(input: {
   ]);
   return {
     changed: true,
+    changedPaths,
     pullRequestUrl: pull.data.html_url,
   };
 }
 
-function initialMessages(input: {
-  repositoryFullName: string;
-  objective: string;
-  instruction: string;
-  locusSlice: LocusSlice | null;
-}): ChatMessage[] {
-  const scopeHint = input.locusSlice
-    ? `\n\nLikely-relevant files (scoped by Locus, ${input.locusSlice.savedPct}% smaller than the full tree; ${input.locusSlice.reason}):
-${input.locusSlice.files.map((f) => `- ${f}`).join("\n")}
-
-Start by reading these files. They are a starting hint, not the full picture — read more of the tree if the task needs it.`
-    : "";
-
+function initialMessages(context: ExecutionContext): ChatMessage[] {
   return [
     { role: "system", content: SYSTEM_PROMPT },
     {
       role: "user",
-      content: `Repository: ${input.repositoryFullName}
-Objective: ${input.objective}
-Approved instruction: ${input.instruction}
-${scopeHint}
-
-The repository is checked out on a fresh branch in the sandbox. Implement the approved instruction, then call finish.`,
+      content: buildExecutionContextPrompt(context),
     },
   ];
 }
@@ -535,16 +659,7 @@ The repository is checked out on a fresh branch in the sandbox. Implement the ap
 async function failCodexRunStep(runId: string, message: string) {
   "use step";
 
-  const safeMessage = message
-    .replace(
-      /https:\/\/x-access-token:[^@\s]+@/gi,
-      "https://x-access-token:[REDACTED]@",
-    )
-    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_API_KEY]")
-    .replace(
-      /\b(?:github_pat_[A-Za-z0-9_]+|gh[pousr]_[A-Za-z0-9]+)\b/g,
-      "[REDACTED_GITHUB_TOKEN]",
-    );
+  const safeMessage = redactSensitiveText(message);
 
   console.error("Codex run failed", { runId, message: safeMessage });
   await updateCodexRun(runId, {
@@ -573,6 +688,140 @@ async function stopSandboxStep(sandboxName: string) {
   }
 }
 
+async function verifyAgentChangeStep(input: {
+  sandboxName: string;
+  runId: string;
+  baseSha: string;
+  incidentExternalId?: string;
+}): Promise<VerificationResult> {
+  "use step";
+
+  const sandbox = await Sandbox.get({
+    ...sandboxCredentials(),
+    name: input.sandboxName,
+  });
+  const trackedFiles = await git(sandbox, ["ls-files"]);
+  if (trackedFiles.exitCode !== 0) {
+    throw new Error(
+      `Could not inspect repository files for verification: ${await trackedFiles.stderr()}`,
+    );
+  }
+  const packageJson = await sandbox.runCommand("bash", [
+    "-lc",
+    `cd ${REPO_CWD} && test -f package.json && cat package.json`,
+  ]);
+  const packageJsonContent =
+    packageJson.exitCode === 0 ? await packageJson.stdout() : null;
+  const changedTestFiles = input.incidentExternalId
+    ? await inspectChangedTestFiles(sandbox, input.baseSha)
+    : [];
+  const linkedTestPaths = input.incidentExternalId
+    ? findIncidentRegressionTestPaths(
+        input.incidentExternalId,
+        changedTestFiles,
+      )
+    : [];
+  const plan = createVerificationPlan(
+    (await trackedFiles.stdout()).split("\n").filter(Boolean),
+    packageJsonContent,
+    { requireRepositoryTests: Boolean(input.incidentExternalId) },
+  );
+  if (plan.commands.length === 0) {
+    throw new Error(`Independent verification could not start: ${plan.reason}`);
+  }
+
+  const commands: VerificationResult["commands"] = [];
+  for (const command of plan.commands) {
+    const result = await sandbox.runCommand(
+      "bash",
+      ["-lc", `cd ${REPO_CWD} && ${command.command}`],
+      { timeoutMs: command.timeoutMs },
+    );
+    const output = redactSensitiveText(
+      [(await result.stdout()).trim(), (await result.stderr()).trim()]
+        .filter(Boolean)
+        .join("\n")
+        .slice(-4_000),
+    );
+    commands.push({
+      ...command,
+      exitCode: result.exitCode,
+      output,
+    });
+    if (result.exitCode !== 0) break;
+  }
+
+  const provenTestPaths: string[] = [];
+  if (
+    input.incidentExternalId &&
+    commands.every(({ exitCode }) => exitCode === 0)
+  ) {
+    for (const testPath of linkedTestPaths) {
+      const directCommand = createIncidentTestCommand(
+        plan.packageManager,
+        packageJsonContent,
+        testPath,
+        input.incidentExternalId,
+      );
+      if (!directCommand?.execution) continue;
+      const result = await sandbox.runCommand({
+        cmd: directCommand.execution.executable,
+        args: directCommand.execution.args,
+        cwd: REPO_CWD,
+        timeoutMs: directCommand.timeoutMs,
+      });
+      const output = redactSensitiveText(
+        [(await result.stdout()).trim(), (await result.stderr()).trim()]
+          .filter(Boolean)
+          .join("\n")
+          .slice(-4_000),
+      );
+      const proved =
+        result.exitCode === 0 &&
+        provesIncidentTestExecution(input.incidentExternalId, output);
+      commands.push({
+        ...directCommand,
+        capabilities: proved
+          ? [...directCommand.capabilities, "behavioral-regression"]
+          : directCommand.capabilities,
+        exitCode: result.exitCode,
+        output,
+      });
+      if (proved) provenTestPaths.push(testPath);
+      if (result.exitCode !== 0) break;
+    }
+  }
+
+  const behavioralEvidencePassed = input.incidentExternalId
+    ? linkedTestPaths.length > 0 &&
+      provenTestPaths.length === linkedTestPaths.length
+    : true;
+
+  const verification: VerificationResult = {
+    status:
+      commands.every(({ exitCode }) => exitCode === 0) &&
+      behavioralEvidencePassed
+        ? "passed"
+        : "failed",
+    behavioralEvidence: input.incidentExternalId
+      ? {
+          incidentExternalId: input.incidentExternalId,
+          testPaths: provenTestPaths,
+        }
+      : undefined,
+    commands,
+  };
+  await updateCodexRun(input.runId, { verification });
+  await appendCodexEvents(input.runId, [
+    {
+      sequence: 90_000,
+      eventType: "verification.completed",
+      payload: verification,
+    },
+  ]);
+  return verification;
+}
+
 export async function codexRunWorkflow(input: {
   userId: string;
   runId: string;
@@ -583,21 +832,11 @@ export async function codexRunWorkflow(input: {
   let sandboxName: string | undefined;
   try {
     await updateRunProvisioningStep(input.runId);
-    const { run, workspace, repository } = await loadRunContextStep(input);
+    const context = await loadRunContextStep(input);
     const provisioned = await provisionSandboxStep(input.userId, input.runId);
     sandboxName = provisioned.sandboxName;
 
-    const locusSlice = await fetchLocusSliceStep({
-      repositoryFullName: repository.fullName,
-      instruction: run.instruction,
-    });
-
-    let messages = initialMessages({
-      repositoryFullName: repository.fullName,
-      objective: workspace.objective,
-      instruction: run.instruction,
-      locusSlice,
-    });
+    let messages = initialMessages(context);
 
     let summary: string | null = null;
     let done = false;
@@ -626,11 +865,20 @@ export async function codexRunWorkflow(input: {
     }
 
     if (!done) {
-      // The agent used its full turn budget. Whatever it produced is still
-      // committed below, but we note that it did not signal completion.
-      summary =
-        "The agent reached its step limit. Review the pull request carefully — the change may be incomplete.";
+      throw new Error(
+        "The agent reached its turn limit without declaring completion. Publication was blocked.",
+      );
     }
+
+    const verification = await verifyAgentChangeStep({
+      sandboxName,
+      runId: input.runId,
+      baseSha: provisioned.baseSha,
+      incidentExternalId: context.incident?.externalId,
+    });
+    assertVerificationPassed(verification, {
+      incidentExternalId: context.incident?.externalId,
+    });
 
     return await openPullRequestStep({
       userId: input.userId,
@@ -638,7 +886,9 @@ export async function codexRunWorkflow(input: {
       sandboxName,
       branchName: provisioned.branchName,
       baseSha: provisioned.baseSha,
+      workspaceVersion: context.workspaceVersion,
       summary,
+      verification,
     });
   } catch (error) {
     await failCodexRunStep(
@@ -651,27 +901,10 @@ export async function codexRunWorkflow(input: {
   }
 }
 
-async function fetchLocusSliceStep(input: {
-  repositoryFullName: string;
-  instruction: string;
-}): Promise<LocusSlice | null> {
-  "use step";
-
-  return fetchLocusSlice(input.repositoryFullName, input.instruction);
-}
-
 async function loadRunContextStep(input: { userId: string; runId: string }) {
   "use step";
 
-  const { run, workspace, repository } = await getCodexRunForUser(
-    input.userId,
-    input.runId,
-  );
-  return {
-    run: { instruction: run.instruction },
-    workspace: { objective: workspace.objective },
-    repository: { fullName: repository.fullName },
-  };
+  return getCodexExecutionContextForUser(input.userId, input.runId);
 }
 
 async function updateRunProvisioningStep(runId: string) {

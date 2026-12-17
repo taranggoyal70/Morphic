@@ -3,7 +3,10 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main id="main-content" className="grid min-h-screen place-items-center px-5">
+    <main
+      id="main-content"
+      className="grid min-h-screen place-items-center px-5"
+    >
       <section className="max-w-lg rounded-2xl border border-line-strong bg-surface-raised px-7 py-10 text-center shadow-[0_2px_8px_rgba(26,26,26,.08)]">
         <PathIcon
           size={36}

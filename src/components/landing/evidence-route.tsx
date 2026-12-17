@@ -26,7 +26,7 @@ export function EvidenceRoute() {
             id="trace-title"
             className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
           >
-            Repository trace / morphic-onboarding
+            Illustrative incident · INC-284 · synthetic evidence
           </h2>
         </div>
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-line-strong">
@@ -35,7 +35,7 @@ export function EvidenceRoute() {
             weight="fill"
             className="text-evidence-soft"
           />
-          Snapshot synced 2m ago
+          Reviewed SHA c418a7f
         </span>
       </div>
 

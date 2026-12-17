@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { incidentEvidenceSchema, incidentExternalIdSchema } from "./incident";
 
 export const workspacePlanSchema = z
   .object({
@@ -8,6 +9,13 @@ export const workspacePlanSchema = z
       definitionOfDone: z.array(z.string().min(1).max(240)).min(1).max(8),
       successSignal: z.string().min(1).max(300),
     }),
+    incidentRegression: z
+      .object({
+        incidentExternalId: incidentExternalIdSchema,
+        acceptanceCriteria: z.array(z.string().min(8).max(400)).min(1).max(8),
+        criticalPathItemId: z.string().min(1).max(80),
+      })
+      .nullable(),
     criticalPath: z
       .array(
         z.object({
@@ -289,6 +297,7 @@ export const createWorkspaceSchema = z
       )
       .max(12)
       .default([]),
+    incident: incidentEvidenceSchema.nullable().optional(),
   })
   .refine(
     (input) =>

@@ -31,6 +31,7 @@ export default async function WorkspacePage(context: {
         objective: workspace.objective,
         targetDate: workspace.targetDate,
         constraints: workspace.constraints,
+        incident: workspace.incident,
         status: workspace.status,
         currentVersion: workspace.currentVersion,
         lastError: workspace.lastError,
@@ -52,6 +53,13 @@ export default async function WorkspacePage(context: {
         resultSummary: run.resultSummary,
         error: run.error,
         createdAt: run.createdAt,
+        approvalContext:
+          run.snapshotSha && run.workspaceVersion
+            ? {
+                snapshotSha: run.snapshotSha,
+                workspaceVersion: run.workspaceVersion,
+              }
+            : null,
       }))}
     />
   );

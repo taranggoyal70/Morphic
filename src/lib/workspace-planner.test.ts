@@ -27,6 +27,7 @@ const plan = {
     definitionOfDone: ["A reviewer can verify the flow."],
     successSignal: "A user reaches the dashboard.",
   },
+  incidentRegression: null,
   criticalPath: [
     {
       id: "map-flow",

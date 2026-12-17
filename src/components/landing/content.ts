@@ -1,30 +1,30 @@
 export const evidenceSteps = [
   {
     id: "objective",
-    eyebrow: "Objective",
-    title: "Ship organization onboarding",
-    detail: "Observable outcome · target Friday",
+    eyebrow: "Incident evidence",
+    title: "Refund agent repeated a credit",
+    detail: "Braintrust · INC-284 · redacted",
     tone: "paper" as const,
   },
   {
     id: "evidence",
-    eyebrow: "Repository evidence",
-    title: "3 paths and 2 open pull requests",
-    detail: "taranggoyal70/morphic · synced 2m ago",
+    eyebrow: "Repository snapshot",
+    title: "Exact source under review",
+    detail: "main · c418a7f",
     tone: "evidence" as const,
   },
   {
     id: "decision",
-    eyebrow: "Decision needed",
-    title: "Choose session handoff",
-    detail: "Blocks 1 implementation step",
+    eyebrow: "Behavioral regression",
+    title: "1 linked test passed, 0 skipped",
+    detail: "refund-idempotency.test.ts",
     tone: "decision" as const,
   },
   {
     id: "run",
-    eyebrow: "Governed execution",
-    title: "Codex run ready for approval",
-    detail: "Isolated sandbox · branch + draft PR",
+    eyebrow: "Human release decision",
+    title: "Awaiting approval",
+    detail: "Source drift blocks publication",
     tone: "resolved" as const,
   },
 ];
@@ -32,17 +32,17 @@ export const evidenceSteps = [
 export const productPrinciples = [
   {
     label: "Ground",
-    title: "Start from repository facts.",
-    body: "Morphic stores a bounded snapshot of files, issues, and pull requests before it proposes work.",
+    title: "Bind the incident to the source.",
+    body: "A redacted production incident is tied to a durable repository snapshot before any work is proposed.",
   },
   {
     label: "Shape",
-    title: "Keep the critical path visible.",
-    body: "The workspace changes around the objective, open decisions, and evidence that matters now.",
+    title: "Turn criteria into a regression.",
+    body: "The incident's acceptance criteria become a critical path and a repository-owned regression test.",
   },
   {
-    label: "Supervise",
+    label: "Execute",
     title: "Approve work before it runs.",
-    body: "Codex executes only after approval, in an isolated sandbox, and stops at a reviewable pull request.",
+    body: "Codex runs only after approval, in an isolated sandbox, and returns independently verified draft evidence.",
   },
 ];
